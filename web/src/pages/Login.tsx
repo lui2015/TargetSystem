@@ -6,7 +6,7 @@ import ThemeSwitcher from '../components/ThemeSwitcher';
 
 export default function Login() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -20,7 +20,7 @@ export default function Login() {
     setLoading(true);
     try {
       const url = mode === 'login' ? '/auth/login' : '/auth/register';
-      const payload: any = { email, password };
+      const payload: any = { username, password };
       if (mode === 'register') payload.name = name;
       const res = await api.post<{ token: string; user: any }>(url, payload);
       setAuth(res.token, res.user);
@@ -76,13 +76,16 @@ export default function Login() {
             </div>
           )}
           <div>
-            <label className="label">邮箱</label>
+            <label className="label">用户名</label>
             <input
-              type="email"
+              type="text"
               className="input"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
+              placeholder="字母、数字、下划线或中文"
+              value={username}
+              onChange={e => setUsername(e.target.value)}
               required
+              minLength={2}
+              maxLength={32}
             />
           </div>
           <div>

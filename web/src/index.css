@@ -4,37 +4,9 @@
 
 /* =========================================================
  * 主题令牌：所有颜色通过 RGB 三元组暴露，便于 Tailwind 使用 alpha
- * 默认主题：日光 Aurora（清新现代）
+ * 默认主题：赛博朋克 Cyberpunk（霓虹粉紫 × 电子青）
  * ========================================================= */
 :root,
-[data-theme='aurora'] {
-  --c-bg: 248 250 252;
-  --c-surface: 255 255 255;
-  --c-surface-2: 241 245 249;
-  --c-border: 226 232 240;
-  --c-text: 15 23 42;
-  --c-muted: 71 85 105;
-  --c-subtle: 148 163 184;
-  --c-accent: 79 70 229;
-  --c-accent-2: 67 56 202;
-  --c-accent-fg: 255 255 255;
-  --c-accent-50: 238 242 255;
-  --c-accent-100: 224 231 255;
-  --c-success: 22 163 74;
-  --c-warning: 217 119 6;
-  --c-danger: 220 38 38;
-
-  --f-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --f-display: var(--f-sans);
-  --f-mono: ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, monospace;
-
-  --radius: 0.75rem;
-  --app-bg: radial-gradient(1200px 600px at 100% 0%, rgb(var(--c-accent) / 0.06), transparent 60%),
-            radial-gradient(800px 500px at 0% 100%, rgb(var(--c-accent) / 0.05), transparent 60%),
-            rgb(var(--c-bg));
-}
-
-/* 赛博朋克 Cyberpunk —— 霓虹紫+青，扫描线网格 */
 [data-theme='cyberpunk'] {
   --c-bg: 10 6 20;
   --c-surface: 20 14 34;
@@ -63,6 +35,34 @@
     radial-gradient(1200px 600px at 100% 0%, rgba(255,46,204,0.18), transparent 60%),
     radial-gradient(900px 500px at 0% 100%, rgba(0,240,255,0.15), transparent 60%),
     rgb(var(--c-bg));
+}
+
+/* 极光 Aurora —— 清新现代 */
+[data-theme='aurora'] {
+  --c-bg: 248 250 252;
+  --c-surface: 255 255 255;
+  --c-surface-2: 241 245 249;
+  --c-border: 226 232 240;
+  --c-text: 15 23 42;
+  --c-muted: 71 85 105;
+  --c-subtle: 148 163 184;
+  --c-accent: 79 70 229;
+  --c-accent-2: 67 56 202;
+  --c-accent-fg: 255 255 255;
+  --c-accent-50: 238 242 255;
+  --c-accent-100: 224 231 255;
+  --c-success: 22 163 74;
+  --c-warning: 217 119 6;
+  --c-danger: 220 38 38;
+
+  --f-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --f-display: var(--f-sans);
+  --f-mono: ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, monospace;
+
+  --radius: 0.75rem;
+  --app-bg: radial-gradient(1200px 600px at 100% 0%, rgb(var(--c-accent) / 0.06), transparent 60%),
+            radial-gradient(800px 500px at 0% 100%, rgb(var(--c-accent) / 0.05), transparent 60%),
+            rgb(var(--c-bg));
 }
 
 /* 暗夜 Midnight —— 低饱和深蓝，护眼 */

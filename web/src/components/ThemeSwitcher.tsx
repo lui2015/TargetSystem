@@ -47,7 +47,7 @@ export default function ThemeSwitcher({ compact = false }: { compact?: boolean }
       </button>
 
       {open && (
-        <div className="absolute bottom-full mb-2 left-0 right-0 z-30 rounded-[var(--radius)] border border-border bg-surface shadow-lg p-1.5 max-h-80 overflow-auto">
+        <div className="absolute top-full mt-2 right-0 z-30 w-64 rounded-[var(--radius)] border border-border bg-surface shadow-lg p-1.5 max-h-80 overflow-auto">
           <div className="px-2 py-1.5 text-[11px] text-subtle uppercase tracking-wider">
             选择主题
           </div>

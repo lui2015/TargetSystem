@@ -1,6 +1,11 @@
 import { useAuth } from '../store/auth';
 
-const BASE = '/api';
+// 生产构建 BASE_URL 为 /TargetSystem/ 时自动得到 /TargetSystem/api；
+// 本地开发 BASE_URL 为 / 时得到 /api，配合 vite 代理使用。
+const ENV_BASE = (import.meta as any).env?.VITE_API_BASE as string | undefined;
+const VITE_BASE_URL: string = ((import.meta as any).env?.BASE_URL as string) || '/';
+const DEFAULT_BASE = VITE_BASE_URL.replace(/\/$/, '') + '/api';
+const BASE = (ENV_BASE && ENV_BASE.trim()) || DEFAULT_BASE;
 
 async function request<T>(
   path: string,
