@@ -33,7 +33,7 @@ export default function App() {
           </RequireAuth>
         }
       >
-        <Route index element={<Navigate to="/today" replace />} />
+        <Route index element={<Navigate to="/objectives" replace />} />
         <Route path="today" element={<Today />} />
         <Route path="objectives" element={<Objectives />} />
         <Route path="objectives/new" element={<ObjectiveWizard />} />

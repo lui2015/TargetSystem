@@ -24,7 +24,7 @@ export default function Login() {
       if (mode === 'register') payload.name = name;
       const res = await api.post<{ token: string; user: any }>(url, payload);
       setAuth(res.token, res.user);
-      nav('/today');
+      nav('/objectives');
     } catch (e: any) {
       setErr(e?.message || '操作失败');
     } finally {
