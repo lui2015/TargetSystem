@@ -15,14 +15,14 @@ export const THEMES: ThemeMeta[] = [
   {
     id: 'aurora',
     name: '极光 Aurora',
-    description: '清新现代',
+    description: '清新现代 · 默认',
     swatch: ['#f8fafc', '#4f46e5', '#6366f1'],
     isDark: false,
   },
   {
     id: 'cyberpunk',
     name: '赛博朋克 Cyberpunk',
-    description: '霓虹粉紫 × 电子青 · 默认',
+    description: '霓虹粉紫 × 电子青 · 扫描线网格',
     swatch: ['#0a0614', '#ff2ecc', '#00f0ff'],
     isDark: true,
   },

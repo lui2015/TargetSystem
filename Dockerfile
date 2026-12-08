@@ -1,6 +1,10 @@
 # ========= Stage 1: build web =========
 FROM node:20-alpine AS web-builder
 WORKDIR /app
+# 子路径部署时（如 /TargetSystem/），通过 build-arg 注入前端 API 基址
+# 例如：--build-arg VITE_API_BASE=/TargetSystem/api
+ARG VITE_API_BASE=
+ENV VITE_API_BASE=$VITE_API_BASE
 COPY package.json package-lock.json ./
 COPY web/package.json ./web/
 COPY server/package.json ./server/
@@ -12,6 +16,8 @@ RUN npm run build -w web
 # 使用 debian slim（glibc）以便生成 linux-debian-openssl-3.0.x 引擎，runtime 同基底可直接使用
 FROM node:20-slim AS server-builder
 WORKDIR /app
+RUN sed -i 's|deb.debian.org|mirrors.tencent.com|g; s|security.debian.org|mirrors.tencent.com|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null \
+ || sed -i 's|deb.debian.org|mirrors.tencent.com|g; s|security.debian.org|mirrors.tencent.com|g' /etc/apt/sources.list 2>/dev/null || true
 RUN apt-get update \
  && apt-get install -y --no-install-recommends openssl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
@@ -30,6 +36,8 @@ ENV NODE_ENV=production
 WORKDIR /app
 
 # Prisma 运行时依赖：openssl、ca-certificates
+RUN sed -i 's|deb.debian.org|mirrors.tencent.com|g; s|security.debian.org|mirrors.tencent.com|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null \
+ || sed -i 's|deb.debian.org|mirrors.tencent.com|g; s|security.debian.org|mirrors.tencent.com|g' /etc/apt/sources.list 2>/dev/null || true
 RUN apt-get update \
  && apt-get install -y --no-install-recommends openssl ca-certificates \
  && rm -rf /var/lib/apt/lists/*

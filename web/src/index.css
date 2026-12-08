@@ -4,9 +4,37 @@
 
 /* =========================================================
  * 主题令牌：所有颜色通过 RGB 三元组暴露，便于 Tailwind 使用 alpha
- * 默认主题：赛博朋克 Cyberpunk（霓虹粉紫 × 电子青）
+ * 默认主题：日光 Aurora（清新现代）
  * ========================================================= */
 :root,
+[data-theme='aurora'] {
+  --c-bg: 248 250 252;
+  --c-surface: 255 255 255;
+  --c-surface-2: 241 245 249;
+  --c-border: 226 232 240;
+  --c-text: 15 23 42;
+  --c-muted: 71 85 105;
+  --c-subtle: 148 163 184;
+  --c-accent: 79 70 229;
+  --c-accent-2: 67 56 202;
+  --c-accent-fg: 255 255 255;
+  --c-accent-50: 238 242 255;
+  --c-accent-100: 224 231 255;
+  --c-success: 22 163 74;
+  --c-warning: 217 119 6;
+  --c-danger: 220 38 38;
+
+  --f-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --f-display: var(--f-sans);
+  --f-mono: ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, monospace;
+
+  --radius: 0.75rem;
+  --app-bg: radial-gradient(1200px 600px at 100% 0%, rgb(var(--c-accent) / 0.06), transparent 60%),
+            radial-gradient(800px 500px at 0% 100%, rgb(var(--c-accent) / 0.05), transparent 60%),
+            rgb(var(--c-bg));
+}
+
+/* 赛博朋克 Cyberpunk —— 霓虹紫+青，扫描线网格 */
 [data-theme='cyberpunk'] {
   --c-bg: 10 6 20;
   --c-surface: 20 14 34;
@@ -35,34 +63,6 @@
     radial-gradient(1200px 600px at 100% 0%, rgba(255,46,204,0.18), transparent 60%),
     radial-gradient(900px 500px at 0% 100%, rgba(0,240,255,0.15), transparent 60%),
     rgb(var(--c-bg));
-}
-
-/* 极光 Aurora —— 清新现代 */
-[data-theme='aurora'] {
-  --c-bg: 248 250 252;
-  --c-surface: 255 255 255;
-  --c-surface-2: 241 245 249;
-  --c-border: 226 232 240;
-  --c-text: 15 23 42;
-  --c-muted: 71 85 105;
-  --c-subtle: 148 163 184;
-  --c-accent: 79 70 229;
-  --c-accent-2: 67 56 202;
-  --c-accent-fg: 255 255 255;
-  --c-accent-50: 238 242 255;
-  --c-accent-100: 224 231 255;
-  --c-success: 22 163 74;
-  --c-warning: 217 119 6;
-  --c-danger: 220 38 38;
-
-  --f-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --f-display: var(--f-sans);
-  --f-mono: ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, monospace;
-
-  --radius: 0.75rem;
-  --app-bg: radial-gradient(1200px 600px at 100% 0%, rgb(var(--c-accent) / 0.06), transparent 60%),
-            radial-gradient(800px 500px at 0% 100%, rgb(var(--c-accent) / 0.05), transparent 60%),
-            rgb(var(--c-bg));
 }
 
 /* 暗夜 Midnight —— 低饱和深蓝，护眼 */
@@ -149,6 +149,10 @@
 html, body, #root {
   height: 100%;
 }
+html {
+  /* 移动端禁止 iOS Safari 字号自动放大 */
+  -webkit-text-size-adjust: 100%;
+}
 body {
   font-family: var(--f-sans);
   color: rgb(var(--c-text));
@@ -156,13 +160,33 @@ body {
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* 移动端：去除点击高亮、防止横向溢出 */
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* iOS 安全区（顶部刘海/底部 Home 条） */
+.safe-pt { padding-top: env(safe-area-inset-top); }
+.safe-pb { padding-bottom: env(safe-area-inset-bottom); }
+
+/* iOS Safari：input/select/textarea 字号 < 16px 会触发自动放大；统一兜底 */
+@media (max-width: 767px) {
+  input, select, textarea {
+    font-size: 16px;
+  }
 }
 
 /* ========== 通用组件样式 ========== */
 .btn {
   @apply inline-flex items-center justify-center rounded-[var(--radius)] px-4 py-2 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed;
   outline: none;
+  min-height: 40px;        /* 桌面端基线 */
+  touch-action: manipulation;
+}
+@media (max-width: 767px) {
+  .btn { min-height: 44px; }     /* 移动端遵循 44pt 触控大小 */
 }
 .btn:focus-visible {
   box-shadow: 0 0 0 2px rgb(var(--c-bg)), 0 0 0 4px rgb(var(--c-accent));
@@ -188,7 +212,7 @@ body {
 }
 
 .card {
-  @apply rounded-[var(--radius)] bg-surface border border-border p-5;
+  @apply rounded-[var(--radius)] bg-surface border border-border p-4 md:p-5;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
