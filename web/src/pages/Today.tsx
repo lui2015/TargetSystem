@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import type { Habit, Task } from '../types';
 import { useAuth } from '../store/auth';
+import Objectives from './Objectives';
+
+type PageTab = 'today' | 'goals';
 
 const greetings = [
   '今天也是值得认真对待的一天。',
@@ -17,6 +20,7 @@ export default function Today() {
   const [newTask, setNewTask] = useState('');
   const [loading, setLoading] = useState(true);
   const [tip] = useState(() => greetings[Math.floor(Math.random() * greetings.length)]);
+  const [pageTab, setPageTab] = useState<PageTab>('today');
 
   async function load() {
     setLoading(true);
@@ -62,7 +66,34 @@ export default function Today() {
 
   return (
     <div className="max-w-5xl mx-auto p-8">
-      <div className="mb-8">
+      <div
+        className="flex rounded-[var(--radius)] bg-surface-2 p-1 mb-6 w-full md:max-w-sm"
+        role="tablist"
+        aria-label="首页内容"
+      >
+        {([['today', '今日'], ['goals', '目标']] as [PageTab, string][]).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={pageTab === key}
+            onClick={() => setPageTab(key)}
+            className={`flex-1 py-2 px-3 text-sm rounded-[var(--radius)] transition ${
+              pageTab === key
+                ? 'bg-surface shadow-sm font-medium text-default'
+                : 'text-muted hover:text-default'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {pageTab === 'goals' ? (
+        <Objectives />
+      ) : (
+        <>
+          <div className="mb-8">
         <div className="text-sm text-subtle">{dateStr} · 周{weekday}</div>
         <h1 className="text-3xl font-bold mt-1 text-default font-display">
           早上好，<span className="neon-text">{user?.name}</span> 👋
@@ -177,6 +208,8 @@ export default function Today() {
           )}
         </section>
       </div>
+        </>
+      )}
     </div>
   );
 }

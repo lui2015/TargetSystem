@@ -6,7 +6,6 @@ import ThemeSwitcher from './ThemeSwitcher';
 
 const navs = [
   { to: '/today', label: '今日', icon: '☀️' },
-  { to: '/objectives', label: '目标', icon: '🎯' },
   { to: '/habits', label: '习惯', icon: '🔁' },
   { to: '/review', label: '复盘', icon: '📝' },
 ];
