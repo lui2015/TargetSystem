@@ -86,7 +86,7 @@ export default function Layout() {
             ))}
           </nav>
 
-          <div className="shrink-0 flex items-center gap-2 sm:gap-3">
+          <div className="shrink-0">
             <div className="relative" ref={settingsRef}>
               <button
                 type="button"
@@ -100,7 +100,31 @@ export default function Layout() {
               </button>
 
               {settingsOpen && (
-                <div className="absolute right-0 top-full mt-2 z-40 w-72 rounded-[var(--radius)] border border-border bg-surface p-2 shadow-xl">
+                <div className="absolute right-0 top-full mt-2 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-[var(--radius)] border border-border bg-surface p-2 shadow-xl">
+                  <div className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-subtle">
+                    账号
+                  </div>
+                  <div className="flex items-center gap-3 px-2 py-1.5">
+                    <div className="w-9 h-9 shrink-0 rounded-full bg-accent/15 text-accent flex items-center justify-center text-sm font-semibold">
+                      {user?.name?.[0]?.toUpperCase() ?? 'U'}
+                    </div>
+                    <div className="min-w-0 leading-tight">
+                      <div className="text-sm font-medium text-default truncate">{user?.name}</div>
+                      <div className="text-[11px] text-subtle truncate">@{user?.username}</div>
+                    </div>
+                  </div>
+
+                  <div className="my-1 border-t border-border" />
+
+                  <div className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-subtle">
+                    外观
+                  </div>
+                  <div className="px-2 pb-1.5">
+                    <ThemeSwitcher />
+                  </div>
+
+                  <div className="my-1 border-t border-border" />
+
                   <div className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-subtle">
                     数据与设置
                   </div>
@@ -120,27 +144,20 @@ export default function Layout() {
                       </span>
                     </span>
                   </button>
+
+                  <div className="my-1 border-t border-border" />
+
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-3 px-2 py-2 rounded-[var(--radius)] text-left transition hover:bg-surface-2"
+                  >
+                    <span className="text-lg leading-none">🚪</span>
+                    <span className="text-sm font-medium text-default">退出登录</span>
+                  </button>
                 </div>
               )}
             </div>
-
-            <ThemeSwitcher compact />
-            <div className="hidden sm:flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-accent/15 text-accent flex items-center justify-center text-sm font-semibold">
-                {user?.name?.[0]?.toUpperCase() ?? 'U'}
-              </div>
-              <div className="min-w-0 leading-tight">
-                <div className="text-sm font-medium text-default truncate">{user?.name}</div>
-                <div className="text-[11px] text-subtle truncate">@{user?.username}</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="text-xs text-muted hover:text-default px-2 py-1 rounded-[var(--radius)] hover:bg-surface-2 transition"
-            >
-              退出
-            </button>
           </div>
         </div>
       </header>
