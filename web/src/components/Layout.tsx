@@ -1,5 +1,7 @@
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store/auth';
+import { api } from '../lib/api';
 import ThemeSwitcher from './ThemeSwitcher';
 
 const navs = [
@@ -12,10 +14,43 @@ const navs = [
 export default function Layout() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onMouseDown = (e: MouseEvent) => {
+      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+        setSettingsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    return () => document.removeEventListener('mousedown', onMouseDown);
+  }, []);
 
   function handleLogout() {
     logout();
     nav('/login');
+  }
+
+  async function handleExport() {
+    setExporting(true);
+    try {
+      const blob = await api.download('/export/excel');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `TargetSystem-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (e: any) {
+      window.alert(`导出失败：${e?.message || '请稍后重试'}`);
+    } finally {
+      setExporting(false);
+      setSettingsOpen(false);
+    }
   }
 
   return (
@@ -52,6 +87,43 @@ export default function Layout() {
           </nav>
 
           <div className="shrink-0 flex items-center gap-2 sm:gap-3">
+            <div className="relative" ref={settingsRef}>
+              <button
+                type="button"
+                aria-label="设置"
+                aria-expanded={settingsOpen}
+                onClick={() => setSettingsOpen(v => !v)}
+                className="flex items-center gap-1.5 px-2 py-1.5 rounded-[var(--radius)] text-sm text-muted hover:bg-surface-2 hover:text-default transition"
+              >
+                <span className="text-base leading-none">⚙️</span>
+                <span className="hidden sm:inline">设置</span>
+              </button>
+
+              {settingsOpen && (
+                <div className="absolute right-0 top-full mt-2 z-40 w-72 rounded-[var(--radius)] border border-border bg-surface p-2 shadow-xl">
+                  <div className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-subtle">
+                    数据与设置
+                  </div>
+                  <button
+                    type="button"
+                    disabled={exporting}
+                    onClick={handleExport}
+                    className="w-full flex items-start gap-3 px-2 py-2 rounded-[var(--radius)] text-left transition hover:bg-surface-2 disabled:opacity-60"
+                  >
+                    <span className="text-lg leading-none">📊</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-default">
+                        {exporting ? '导出中…' : '导出数据（Excel）'}
+                      </span>
+                      <span className="block text-[11px] text-subtle mt-0.5">
+                        目标、关键结果、习惯、打卡、任务、复盘
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+
             <ThemeSwitcher compact />
             <div className="hidden sm:flex items-center gap-2 min-w-0">
               <div className="w-8 h-8 rounded-full bg-accent/15 text-accent flex items-center justify-center text-sm font-semibold">

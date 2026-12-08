@@ -30,11 +30,28 @@ async function request<T>(
   return data as T;
 }
 
+async function requestBlob(path: string): Promise<Blob> {
+  const token = useAuth.getState().token;
+  const headers: Record<string, string> = {};
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const res = await fetch(BASE + path, { headers });
+  if (res.status === 401) {
+    useAuth.getState().logout();
+    throw new Error('Unauthorized');
+  }
+  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  return res.blob();
+}
+
 export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: any) =>
     request<T>(path, { method: 'POST', body: JSON.stringify(body ?? {}) }),
+  put: <T>(path: string, body?: any) =>
+    request<T>(path, { method: 'PUT', body: JSON.stringify(body ?? {}) }),
   patch: <T>(path: string, body?: any) =>
     request<T>(path, { method: 'PATCH', body: JSON.stringify(body ?? {}) }),
   del: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
+  download: (path: string) => requestBlob(path),
 };
