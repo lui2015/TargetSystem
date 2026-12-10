@@ -26,6 +26,10 @@ const PRIORITY_TONE: Record<string, string> = {
   P1: 'bg-warning/15 text-warning border-warning/30',
   P2: 'bg-accent/15 text-accent border-accent/30',
 };
+const KIND_TONE: Record<string, string> = {
+  学习: 'bg-accent/15 text-accent border-accent/30',
+  实践: 'bg-success/15 text-success border-success/30',
+};
 // 不同周期下"已坚持"的计量单位
 const CADENCE_UNIT: Record<Cadence, string> = {
   daily: '天',
@@ -338,6 +342,7 @@ export default function Today() {
               {habitsInCadence.map(h => {
                 const noteParts = h.note ? splitNoteTag(h.note) : null;
                 const priority = h.priority || 'P1';
+                const kind = h.kind || '实践';
                 return (
                 <li
                   key={h.id}
@@ -372,11 +377,14 @@ export default function Today() {
                           {h.category}
                         </span>
                       )}
-                      {noteParts?.tag && (
-                        <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border border-accent/30 bg-accent/10 text-accent">
-                          {noteParts.tag}
-                        </span>
-                      )}
+                      <span
+                        className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border ${
+                          KIND_TONE[kind] || KIND_TONE.实践
+                        }`}
+                        title={`类型 ${kind}`}
+                      >
+                        {kind}
+                      </span>
                     </div>
                     <div className="text-xs text-subtle">
                       已坚持 {h.totalCheckIns ?? 0} {CADENCE_UNIT[(h.cadence as Cadence) || 'daily']}
