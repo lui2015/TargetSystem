@@ -330,7 +330,9 @@ export default function Today() {
             />
           ) : (
             <ul className="space-y-2">
-              {habitsInCadence.map(h => (
+              {habitsInCadence.map(h => {
+                const noteParts = h.note ? splitNoteTag(h.note) : null;
+                return (
                 <li
                   key={h.id}
                   className={`flex items-center gap-3 p-3 rounded-[var(--radius)] border transition cursor-pointer ${
@@ -356,23 +358,20 @@ export default function Today() {
                           {h.category}
                         </span>
                       )}
+                      {noteParts?.tag && (
+                        <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border border-accent/30 bg-accent/10 text-accent">
+                          {noteParts.tag}
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-subtle">
                       已坚持 {h.totalCheckIns ?? 0} {CADENCE_UNIT[(h.cadence as Cadence) || 'daily']}
                     </div>
-                    {h.note && (() => {
-                      const parsed = splitNoteTag(h.note);
-                      return (
-                        <div className="mt-1 text-[11px] text-subtle/80 leading-snug line-clamp-2">
-                          {parsed.tag && (
-                            <span className="mr-1 inline-block shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border border-accent/30 bg-accent/10 text-accent align-middle">
-                              {parsed.tag}
-                            </span>
-                          )}
-                          <span>{parsed.text}</span>
-                        </div>
-                      );
-                    })()}
+                    {noteParts && (
+                      <div className="mt-1 text-[11px] text-subtle/80 leading-snug line-clamp-2">
+                        {noteParts.text}
+                      </div>
+                    )}
                   </div>
                   <div
                     className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
@@ -384,7 +383,8 @@ export default function Today() {
                     {h.checkedToday ? '✓' : ''}
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>
