@@ -360,11 +360,19 @@ export default function Today() {
                     <div className="text-xs text-subtle">
                       已坚持 {h.totalCheckIns ?? 0} {CADENCE_UNIT[(h.cadence as Cadence) || 'daily']}
                     </div>
-                    {h.note && (
-                      <div className="mt-1 text-[11px] text-subtle/80 leading-snug line-clamp-2">
-                        {h.note}
-                      </div>
-                    )}
+                    {h.note && (() => {
+                      const parsed = splitNoteTag(h.note);
+                      return (
+                        <div className="mt-1 text-[11px] text-subtle/80 leading-snug line-clamp-2">
+                          {parsed.tag && (
+                            <span className="mr-1 inline-block shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border border-accent/30 bg-accent/10 text-accent align-middle">
+                              {parsed.tag}
+                            </span>
+                          )}
+                          <span>{parsed.text}</span>
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div
                     className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
@@ -604,6 +612,18 @@ function TabButton({
       </span>
     </button>
   );
+}
+
+function splitNoteTag(note: string): { tag: string | null; text: string } {
+  const bracket = note.match(/^\s*\[([^\]]+)\]\s*(.*)$/);
+  if (bracket) {
+    const tag = bracket[1].trim();
+    if (!tag) return { tag: null, text: note };
+    return { tag, text: bracket[2].trim() };
+  }
+  const match = note.match(/^\s*(输入|输出|健康)\s*[｜|:：]\s*(.*)$/);
+  if (!match) return { tag: null, text: note };
+  return { tag: match[1], text: match[2] };
 }
 
 function Stat({
