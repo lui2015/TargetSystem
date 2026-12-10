@@ -415,7 +415,8 @@ function ObjectiveCard({
   childCount?: number;
   compact?: boolean;
 }) {
-  const [krOpen, setKrOpen] = useState(true);
+  const emphasizeKr = obj.cycle === 'month';
+  const [krOpen, setKrOpen] = useState(emphasizeKr);
   const progress = calcProgress(obj);
   const daysLeft = Math.max(
     0,
@@ -462,16 +463,16 @@ function ObjectiveCard({
         )}
       </div>
       {krOpen && obj.keyResults.length > 0 && (
-        <div className="mt-3 space-y-3 border-t border-border pt-3">
+        <div className={`mt-3 border-t border-border pt-3 ${emphasizeKr ? 'space-y-3' : 'space-y-2'}`}>
           {obj.keyResults.map(kr => {
             const krProgressValue = krProgress(kr);
             return (
-              <div key={kr.id} className={compact ? 'text-lg' : 'text-xl'}>
+              <div key={kr.id} className={emphasizeKr ? 'text-lg' : 'text-xs'}>
                 <div className="flex items-start justify-between gap-2">
-                  <span className="font-semibold text-default leading-snug break-words">{kr.title}</span>
-                  <span className="text-sm font-semibold text-accent shrink-0 self-center">{krProgressValue}%</span>
+                  <span className={`${emphasizeKr ? 'font-semibold ' : ''}text-default leading-snug break-words`}>{kr.title}</span>
+                  <span className={emphasizeKr ? 'text-sm font-semibold text-accent shrink-0 self-center' : 'text-accent shrink-0'}>{krProgressValue}%</span>
                 </div>
-                <div className="mt-1 h-1.5 rounded-full bg-surface-2 overflow-hidden">
+                <div className={`mt-1 rounded-full bg-surface-2 overflow-hidden ${emphasizeKr ? 'h-1.5' : 'h-1'}`}>
                   <div
                     className="h-full bg-accent transition-all"
                     style={{ width: `${krProgressValue}%` }}
