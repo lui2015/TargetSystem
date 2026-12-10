@@ -1,10 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
+import type { Objective } from '../types';
 
 type KRDraft = {
   title: string;
   parentKrId?: string;
+};
+
+type AnnualKrOption = {
+  id: string;
+  title: string;
+  objectiveTitle: string;
+  objectiveId: string;
 };
 
 const categories = [
@@ -56,6 +64,27 @@ export default function ObjectiveWizard() {
   const [endDate, setEndDate] = useState(toISODate(monthEnd(new Date())));
 
   const [krs, setKRs] = useState<KRDraft[]>([{ title: '' }]);
+  const [annualKrOptions, setAnnualKrOptions] = useState<AnnualKrOption[]>([]);
+
+  useEffect(() => {
+    api
+      .get<Objective[]>('/objectives')
+      .then(list =>
+        setAnnualKrOptions(
+          list
+            .filter(o => o.cycle === 'year' && o.status === 'active')
+            .flatMap(o =>
+              o.keyResults.map(kr => ({
+                id: kr.id,
+                title: kr.title,
+                objectiveTitle: o.title,
+                objectiveId: o.id,
+              }))
+            )
+        )
+      )
+      .catch(() => setAnnualKrOptions([]));
+  }, []);
 
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState('');
@@ -102,6 +131,14 @@ export default function ObjectiveWizard() {
     for (const kr of krs) {
       if (!kr.title.trim()) return isMonthlyTodo ? 'TODO 内容不能为空' : 'KR 标题不能为空';
     }
+    if (isMonthlyTodo) {
+      const objectiveIds = new Set(
+        krs
+          .map(k => (k.parentKrId ? annualKrOptions.find(o => o.id === k.parentKrId)?.objectiveId : undefined))
+          .filter((id): id is string => !!id)
+      );
+      if (objectiveIds.size > 1) return '同一批 TODO 只能关联同一个年度 OKR 下的 KR';
+    }
     return null;
   }
 
@@ -115,16 +152,19 @@ export default function ObjectiveWizard() {
     setSubmitting(true);
     setErr('');
     try {
+      const linkedOption = krs
+        .map(k => (k.parentKrId ? annualKrOptions.find(o => o.id === k.parentKrId) : undefined))
+        .find((o): o is AnnualKrOption => !!o);
       await api.post('/objectives', {
         title: isMonthlyTodo ? `${startDate.slice(0, 7)} 月度 TODO` : title,
         category: resolvedCategory,
         cycle,
         startDate,
         endDate,
-        parentObjectiveId: null,
+        parentObjectiveId: linkedOption?.objectiveId || null,
         keyResults: krs.map(k => ({
           title: k.title,
-          parentKrId: null,
+          parentKrId: isMonthlyTodo && k.parentKrId ? k.parentKrId : null,
           // 以下字段产品已下线，给后端默认值占位即可
           metric: '-',
           startValue: 0,
@@ -338,6 +378,29 @@ export default function ObjectiveWizard() {
                       setKRs(list => list.map((k, i) => (i === idx ? { ...k, title: e.target.value } : k)))
                     }
                   />
+                  {isMonthlyTodo && (
+                    <div className="mt-2">
+                      <label className="label">关联年度 KR（可选）</label>
+                      <select
+                        className="input"
+                        value={kr.parentKrId || ''}
+                        onChange={e =>
+                          setKRs(list =>
+                            list.map((k, i) =>
+                              i === idx ? { ...k, parentKrId: e.target.value || undefined } : k
+                            )
+                          )
+                        }
+                      >
+                        <option value="">不关联年度 KR</option>
+                        {annualKrOptions.map(option => (
+                          <option key={option.id} value={option.id}>
+                            {option.objectiveTitle} · {option.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
               ))}
               {krs.length < 5 && (
@@ -369,7 +432,14 @@ export default function ObjectiveWizard() {
                 <div className="text-muted mb-2">{isMonthlyTodo ? 'TODO 清单' : 'Key Results'}</div>
                 <ul className="space-y-1">
                   {krs.map((kr, i) => (
-                    <li key={i}>· {kr.title}</li>
+                    <li key={i}>
+                      · {kr.title}
+                      {isMonthlyTodo && kr.parentKrId && (
+                        <span className="ml-2 text-xs text-accent">
+                          ↗ {annualKrOptions.find(o => o.id === kr.parentKrId)?.title || '年度 KR'}
+                        </span>
+                      )}
+                    </li>
                   ))}
                 </ul>
               </div>
