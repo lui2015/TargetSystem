@@ -13,6 +13,8 @@ const categoryLabels: Record<string, string> = {
   other: '⭐ 其他',
 };
 
+const YEARLY_CATEGORY_ORDER = ['金融投资', '互联网商业', '基础认知'];
+
 type PlanItem = { id: string; title: string; details: string[] };
 type PlanGroup = { id: string; title: string; items: PlanItem[] };
 type LongTermPlan = { groups: PlanGroup[] };
@@ -43,7 +45,18 @@ export default function Objectives() {
   }, []);
 
   // 拆分年度 / 月度
-  const yearly = useMemo(() => list.filter(o => o.cycle === 'year'), [list]);
+  const yearly = useMemo(
+    () =>
+      list
+        .filter(o => o.cycle === 'year')
+        .sort((a, b) => {
+          const ai = YEARLY_CATEGORY_ORDER.indexOf(a.category);
+          const bi = YEARLY_CATEGORY_ORDER.indexOf(b.category);
+          return (ai < 0 ? YEARLY_CATEGORY_ORDER.length : ai) -
+            (bi < 0 ? YEARLY_CATEGORY_ORDER.length : bi);
+        }),
+    [list]
+  );
   const monthly = useMemo(() => list.filter(o => o.cycle === 'month'), [list]);
   // 其它历史 cycle（如 quarter）兼容展示
   const others = useMemo(
