@@ -75,6 +75,21 @@ export default function Objectives() {
     return map;
   }, [monthly]);
 
+  // 并排展示前按年度父级顺序展开，独立目标排在最后
+  const orderedMonthly = useMemo(() => {
+    const ordered: Objective[] = [];
+    yearly.forEach(parent => {
+      ordered.push(...(monthlyGrouped.get(parent.id) || []));
+    });
+    ordered.push(...(monthlyGrouped.get('__none__') || []));
+    monthlyGrouped.forEach((group, key) => {
+      if (key !== '__none__' && !yearly.some(parent => parent.id === key)) {
+        ordered.push(...group);
+      }
+    });
+    return ordered;
+  }, [yearly, monthlyGrouped]);
+
   function newId(prefix: string) {
     return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   }
@@ -338,32 +353,10 @@ export default function Objectives() {
             {monthly.length === 0 ? (
               <EmptyHint text="还没有月度 OKR。给本月定一个聚焦目标吧。" />
             ) : (
-              <div className="space-y-6">
-                {/* 先按年度父级分组展示 */}
-                {yearly.map(parent => {
-                  const kids = monthlyGrouped.get(parent.id) || [];
-                  if (kids.length === 0) return null;
-                  return (
-                    <div key={parent.id}>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        {kids.map(o => (
-                          <ObjectiveCard key={o.id} obj={o} />
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-                {/* 未承接的独立月度 OKR */}
-                {(monthlyGrouped.get('__none__') || []).length > 0 && (
-                  <div>
-                    <div className="text-xs text-subtle mb-3">独立月度 OKR（未承接年度）</div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                      {(monthlyGrouped.get('__none__') || []).map(o => (
-                        <ObjectiveCard key={o.id} obj={o} />
-                      ))}
-                    </div>
-                  </div>
-                )}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {orderedMonthly.map(o => (
+                  <ObjectiveCard key={o.id} obj={o} compact />
+                ))}
               </div>
             )}
           </Section>
@@ -439,7 +432,7 @@ function ObjectiveCard({
           <span>{cycleLabel(obj.cycle)}</span>
           <span className="ml-auto">剩余 {daysLeft} 天</span>
         </div>
-        <div className={`font-semibold text-default ${compact ? 'text-base line-clamp-3 mb-2' : 'text-lg line-clamp-2 mb-3'}`}>
+        <div className={`font-semibold text-default ${compact ? 'text-base line-clamp-4 mb-2' : 'text-lg line-clamp-2 mb-3'}`}>
           {obj.title}
         </div>
         <div className="mb-3">
