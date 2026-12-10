@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import type { Habit, Objective, Task } from '../types';
 import { useAuth } from '../store/auth';
@@ -86,6 +87,7 @@ function todayISO() {
 }
 
 export default function Today() {
+  const nav = useNavigate();
   const user = useAuth(s => s.user);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -312,8 +314,8 @@ export default function Today() {
             </div>
             <button
               type="button"
-              onClick={() => window.dispatchEvent(new Event('targetsystem:open-settings'))}
-              title="在设置中新建或管理习惯"
+              onClick={() => nav('/habits')}
+              title="进入习惯管理页面"
               className="text-xs px-2.5 py-1 rounded-[var(--radius)] border border-border bg-surface-2 hover:bg-surface text-default transition flex items-center gap-1 shrink-0"
             >
               <span>⚙️</span>
