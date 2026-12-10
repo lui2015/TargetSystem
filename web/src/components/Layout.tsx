@@ -7,7 +7,6 @@ import ThemeSwitcher from './ThemeSwitcher';
 const navs = [
   { to: '/objectives', label: '目标', icon: '🎯' },
   { to: '/today', label: '今日', icon: '☀️' },
-  { to: '/habits', label: '习惯', icon: '🔁' },
   { to: '/review', label: '复盘', icon: '📝' },
 ];
 
@@ -27,6 +26,12 @@ export default function Layout() {
     };
     document.addEventListener('mousedown', onMouseDown);
     return () => document.removeEventListener('mousedown', onMouseDown);
+  }, []);
+
+  useEffect(() => {
+    const onOpenSettings = () => setSettingsOpen(true);
+    window.addEventListener('targetsystem:open-settings', onOpenSettings);
+    return () => window.removeEventListener('targetsystem:open-settings', onOpenSettings);
   }, []);
 
   function handleLogout() {
@@ -61,6 +66,11 @@ export default function Layout() {
 
   function handleEditPlan() {
     window.dispatchEvent(new Event('targetsystem:edit-long-term-plan'));
+    setSettingsOpen(false);
+  }
+
+  function handleOpenHabits() {
+    nav('/habits');
     setSettingsOpen(false);
   }
 
@@ -162,8 +172,16 @@ export default function Layout() {
                   <div className="my-1 border-t border-border" />
 
                   <div className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-subtle">
-                    习惯快捷操作
+                    习惯
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleOpenHabits}
+                    className="w-full flex items-center gap-3 px-2 py-2 rounded-[var(--radius)] text-left transition hover:bg-surface-2"
+                  >
+                    <span className="text-lg leading-none">🔁</span>
+                    <span className="text-sm font-medium text-default">习惯管理</span>
+                  </button>
                   <button
                     type="button"
                     onClick={handleNewHabit}
