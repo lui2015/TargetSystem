@@ -342,14 +342,14 @@ export default function Objectives() {
             )}
           </Section>
 
-          {/* 月度 OKR */}
+          {/* 月度 TODO */}
           <Section
-            title="📅 月度 OKR"
-            desc="按月推进，可承接年度 OKR 形成对齐链路。"
+            title="📅 月度 TODO"
+            desc="关键结果直接作为本月 TODO 展示。"
             count={monthly.length}
           >
             {monthly.length === 0 ? (
-              <EmptyHint text="还没有月度 OKR。给本月定一个聚焦目标吧。" />
+              <EmptyHint text="还没有月度 TODO。给本月添加一个关键结果吧。" />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {orderedMonthly.map(o => (
@@ -431,18 +431,22 @@ function ObjectiveCard({
           <span>{cycleLabel(obj.cycle)}</span>
           <span className="ml-auto">剩余 {daysLeft} 天</span>
         </div>
-        <div className={`font-semibold text-default ${compact ? 'text-base line-clamp-4 mb-2' : 'text-lg line-clamp-2 mb-3'}`}>
-          {obj.title}
-        </div>
-        <div className="mb-3">
-          <div className="flex justify-between text-xs text-muted mb-1">
-            <span>整体进度</span>
-            <span className="font-medium text-accent">{progress}%</span>
-          </div>
-          <div className="w-full h-2 rounded-full bg-surface-2 overflow-hidden">
-            <div className="h-full bg-accent transition-all" style={{ width: `${progress}%` }} />
-          </div>
-        </div>
+        {!emphasizeKr && (
+          <>
+            <div className={`font-semibold text-default ${compact ? 'text-base line-clamp-4 mb-2' : 'text-lg line-clamp-2 mb-3'}`}>
+              {obj.title}
+            </div>
+            <div className="mb-3">
+              <div className="flex justify-between text-xs text-muted mb-1">
+                <span>整体进度</span>
+                <span className="font-medium text-accent">{progress}%</span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-surface-2 overflow-hidden">
+                <div className="h-full bg-accent transition-all" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          </>
+        )}
       </Link>
       <div className="text-xs text-muted flex flex-wrap items-center gap-x-3 gap-y-1">
         {obj.keyResults.length > 0 ? (
@@ -452,11 +456,11 @@ function ObjectiveCard({
             aria-expanded={krOpen}
             onClick={() => setKrOpen(open => !open)}
           >
-            <span>{obj.keyResults.length} 个关键结果</span>
+            <span>{emphasizeKr ? `${obj.keyResults.length} 项 TODO` : `${obj.keyResults.length} 个关键结果`}</span>
             <span className="text-accent" aria-hidden="true">{krOpen ? '▴' : '▾'}</span>
           </button>
         ) : (
-          <span>0 个关键结果</span>
+          <span>{emphasizeKr ? '0 项 TODO' : '0 个关键结果'}</span>
         )}
         {typeof childCount === 'number' && childCount > 0 && (
           <span className="text-accent">· 已被 {childCount} 个月度 OKR 承接</span>
