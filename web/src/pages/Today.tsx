@@ -245,7 +245,7 @@ export default function Today() {
         <Stat label="习惯打卡" value={`${completedHabits} / ${habitsInCadence.length}`} tone="accent" />
         <Stat label="任务完成" value={`${completedTodayTasks} / ${todayTasks.length}`} tone="success" />
         <Stat
-          label="累计最多"
+          label="累计打卡天数"
           value={habitsInCadence.length ? `${maxTotal} ${CADENCE_UNIT[cadence]}` : '—'}
           tone="warning"
         />
