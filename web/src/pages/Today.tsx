@@ -347,8 +347,15 @@ export default function Today() {
                     {h.icon}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className={`font-medium text-default ${h.checkedToday ? 'line-through opacity-60' : ''}`}>
-                      {h.name}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className={`font-medium text-default truncate ${h.checkedToday ? 'line-through opacity-60' : ''}`}>
+                        {h.name}
+                      </div>
+                      {h.category && (
+                        <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border border-accent/30 bg-accent/10 text-accent">
+                          {h.category}
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-subtle">
                       已坚持 {h.totalCheckIns ?? 0} {CADENCE_UNIT[(h.cadence as Cadence) || 'daily']}
