@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import type { Habit, Objective } from '../types';
 import HabitCalendarModal from '../components/HabitCalendarModal';
@@ -34,10 +35,13 @@ const CATEGORY_PRESETS = ['基础认知', '互联网项目管理', '金融投资
 
 export default function Habits() {
   const [habits, setHabits] = useState<Habit[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [objectives, setObjectives] = useState<Objective[]>([]);
   const [calendarHabit, setCalendarHabit] = useState<Habit | null>(null);
+  const [manageOpen, setManageOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [cadence, setCadence] = useState<Cadence>(() => {
     if (typeof window === 'undefined') return 'daily';
     const v = window.localStorage.getItem(CADENCE_STORAGE_KEY) as Cadence | null;
@@ -60,9 +64,24 @@ export default function Habits() {
     ]);
     setHabits(hs);
     setObjectives(os);
+    setLoaded(true);
   }
   useEffect(() => {
     load();
+  }, []);
+
+  useEffect(() => {
+    if (!loaded || searchParams.get('new') !== '1') return;
+    setShowForm(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete('new');
+    setSearchParams(next, { replace: true });
+  }, [loaded, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    const onEditHabit = () => setManageOpen(true);
+    window.addEventListener('targetsystem:edit-habit', onEditHabit);
+    return () => window.removeEventListener('targetsystem:edit-habit', onEditHabit);
   }, []);
 
   async function del(h: Habit) {
@@ -98,9 +117,6 @@ export default function Habits() {
           <h1 className="text-2xl md:text-3xl font-bold text-default font-display">我的习惯</h1>
           <div className="text-sm md:text-base text-muted mt-1">原子化 · 连续打卡 · 看见进步。</div>
         </div>
-        <button className="btn-primary w-full md:w-auto" onClick={() => setShowForm(true)}>
-          + 新建习惯
-        </button>
       </div>
 
       {/* Cadence Tabs：移动端占满宽度 */}
@@ -210,13 +226,6 @@ export default function Habits() {
                         >
                           📅 <span className="hidden sm:inline ml-1">日历</span>
                         </button>
-                        <button
-                          className="btn-secondary text-sm px-3"
-                          onClick={() => setEditingHabit(h)}
-                          title="编辑习惯"
-                        >
-                          ✏️ <span className="hidden sm:inline ml-1">编辑</span>
-                        </button>
                         <button className="btn-ghost text-danger text-sm px-3" onClick={() => del(h)}>
                           删除
                         </button>
@@ -227,6 +236,45 @@ export default function Habits() {
               </div>
             </section>
           ))}
+        </div>
+      )}
+
+      {manageOpen && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-surface rounded-[var(--radius)] w-full max-w-md max-h-[90vh] overflow-auto border border-border shadow-xl">
+            <div className="p-5 border-b border-border flex justify-between items-center">
+              <h2 className="font-semibold text-default">选择要编辑的习惯</h2>
+              <button
+                className="text-subtle hover:text-default"
+                onClick={() => setManageOpen(false)}
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-5 space-y-2">
+              {habits.length === 0 ? (
+                <div className="text-sm text-subtle text-center py-6">
+                  还没有习惯，先通过设置里的“新建习惯”创建一个吧。
+                </div>
+              ) : (
+                habits.map(h => (
+                  <button
+                    key={h.id}
+                    className="w-full flex items-center gap-3 px-3 py-2 rounded-[var(--radius)] border border-border bg-surface-2/40 text-left transition hover:bg-surface-2"
+                    onClick={() => {
+                      setShowForm(false);
+                      setEditingHabit(h);
+                      setManageOpen(false);
+                    }}
+                  >
+                    <span className="text-xl">{h.icon}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm text-default">{h.name}</span>
+                    <span className="text-xs text-subtle">编辑 →</span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       )}
 
