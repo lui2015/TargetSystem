@@ -15,6 +15,7 @@ const categories = [
   { id: 'relation', label: '❤️ 关系' },
   { id: 'hobby', label: '🎨 兴趣' },
   { id: 'other', label: '⭐ 其他' },
+  { id: 'custom', label: '✏️ 自定义' },
 ];
 
 const cycles = [
@@ -48,6 +49,7 @@ export default function ObjectiveWizard() {
   const [step, setStep] = useState(0);
 
   const [category, setCategory] = useState('career');
+  const [customCategory, setCustomCategory] = useState('');
   const [cycle, setCycle] = useState<'year' | 'month'>('month');
   const [title, setTitle] = useState('');
   const [startDate, setStartDate] = useState(toISODate(monthStart(new Date())));
@@ -61,6 +63,8 @@ export default function ObjectiveWizard() {
 
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState('');
+
+  const resolvedCategory = category === 'custom' ? customCategory.trim() : category;
 
   // 拉取现有的年度 OKR，供月度承接使用
   useEffect(() => {
@@ -125,7 +129,7 @@ export default function ObjectiveWizard() {
     try {
       await api.post('/objectives', {
         title,
-        category,
+        category: resolvedCategory,
         cycle,
         startDate,
         endDate,
@@ -150,6 +154,10 @@ export default function ObjectiveWizard() {
 
   function goNext() {
     setErr('');
+    if (step === 0 && category === 'custom' && !customCategory.trim()) {
+      setErr('请填写自定义类型');
+      return;
+    }
     if (step === 1) {
       const e1 = validateStep1();
       if (e1) return setErr(e1);
@@ -208,6 +216,23 @@ export default function ObjectiveWizard() {
                 </button>
               ))}
             </div>
+
+            {category === 'custom' && (
+              <div className="mb-6">
+                <label className="label">自定义类型名称</label>
+                <input
+                  className="input"
+                  value={customCategory}
+                  onChange={e => setCustomCategory(e.target.value)}
+                  placeholder="例如：旅行、创作、公益"
+                  maxLength={20}
+                  autoFocus
+                />
+                <div className="text-xs text-subtle mt-1">
+                  最多 20 个字，创建后会显示在目标卡片上。
+                </div>
+              </div>
+            )}
 
             <h2 className="font-semibold mb-3 text-default">选择周期</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
@@ -364,7 +389,10 @@ export default function ObjectiveWizard() {
           <div>
             <h2 className="font-semibold mb-4 text-default">4. 确认创建</h2>
             <div className="space-y-3 text-sm text-default">
-              <Row k="类型 / 周期" v={`${category} · ${cycle === 'year' ? '年度 OKR' : '月度 OKR'}`} />
+              <Row
+                k="类型 / 周期"
+                v={`${categoryLabel(category, customCategory)} · ${cycle === 'year' ? '年度 OKR' : '月度 OKR'}`}
+              />
               {cycle === 'month' && selectedParent && (
                 <Row k="承接" v={`年度 OKR：${selectedParent.title}`} />
               )}
@@ -401,6 +429,11 @@ export default function ObjectiveWizard() {
       </div>
     </div>
   );
+}
+
+function categoryLabel(id: string, custom: string) {
+  if (id === 'custom') return custom.trim() || '自定义';
+  return categories.find(c => c.id === id)?.label ?? id;
 }
 
 function Row({ k, v }: { k: string; v: string }) {
