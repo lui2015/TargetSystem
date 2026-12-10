@@ -120,36 +120,47 @@ export default function Habits() {
       </div>
 
       {/* Cadence Tabs：移动端占满宽度 */}
-      <div
-        className="flex rounded-[var(--radius)] bg-surface-2 p-1 mb-5 w-full md:max-w-xl"
-        role="tablist"
-        aria-label="计划周期"
-      >
-        {CADENCE_TABS.map(t => {
-          const count = habits.filter(h => (h.cadence ?? 'daily') === t.key).length;
-          const active = cadence === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => switchCadence(t.key)}
-              className={`flex-1 min-w-0 py-1.5 px-1 sm:py-2 sm:px-3 text-xs sm:text-sm rounded-[var(--radius)] transition inline-flex items-center justify-center gap-1 sm:gap-2 whitespace-nowrap ${
-                active ? 'bg-surface shadow-sm font-medium text-default' : 'text-muted hover:text-default'
-              }`}
-            >
-              <span className="truncate">{t.label}</span>
-              <span
-                className={`text-[10px] sm:text-xs leading-none px-1.5 py-0.5 rounded-full ${
-                  active ? 'bg-accent/15 text-accent' : 'bg-surface text-subtle'
+      <div className="flex flex-col md:flex-row md:items-center md:gap-4 mb-5">
+        <div
+          className="flex rounded-[var(--radius)] bg-surface-2 p-1 w-full md:max-w-xl"
+          role="tablist"
+          aria-label="计划周期"
+        >
+          {CADENCE_TABS.map(t => {
+            const count = habits.filter(h => (h.cadence ?? 'daily') === t.key).length;
+            const active = cadence === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => switchCadence(t.key)}
+                className={`flex-1 min-w-0 py-1.5 px-1 sm:py-2 sm:px-3 text-xs sm:text-sm rounded-[var(--radius)] transition inline-flex items-center justify-center gap-1 sm:gap-2 whitespace-nowrap ${
+                  active ? 'bg-surface shadow-sm font-medium text-default' : 'text-muted hover:text-default'
                 }`}
               >
-                {count}
-              </span>
-            </button>
-          );
-        })}
+                <span className="truncate">{t.label}</span>
+                <span
+                  className={`text-[10px] sm:text-xs leading-none px-1.5 py-0.5 rounded-full ${
+                    active ? 'bg-accent/15 text-accent' : 'bg-surface text-subtle'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <button
+          className="btn-primary shrink-0 mt-3 md:mt-0"
+          onClick={() => {
+            setEditingHabit(null);
+            setShowForm(true);
+          }}
+        >
+          ＋ 新建习惯
+        </button>
       </div>
 
       {habitsInCadence.length === 0 ? (
@@ -219,6 +230,16 @@ export default function Habits() {
                         </span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          className="btn-secondary text-sm px-3"
+                          onClick={() => {
+                            setShowForm(false);
+                            setEditingHabit(h);
+                          }}
+                          title="编辑习惯"
+                        >
+                          ✎ <span className="ml-1">编辑</span>
+                        </button>
                         <button
                           className="btn-secondary text-sm px-3"
                           onClick={() => setCalendarHabit(h)}
