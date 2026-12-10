@@ -14,6 +14,7 @@ const krSchema = z.object({
   targetValue: z.number().positive().default(1),
   currentValue: z.number().default(0),
   dueDate: z.string().optional(), // ISO；不传则用 Objective.endDate
+  parentKrId: z.string().nullish(), // 月度 KR 可承接年度 KR
 });
 
 const objectiveSchema = z.object({
@@ -30,12 +31,36 @@ const objectiveSchema = z.object({
   keyResults: z.array(krSchema).min(1).max(5),
 });
 
+const krWithParent = {
+  include: { parentKr: { select: { id: true, title: true } } },
+};
+
+async function validateParentKrIds(
+  parentKrIds: (string | null | undefined)[],
+  parentObjectiveId: string | null | undefined,
+  cycle: string,
+  userId: string
+): Promise<Set<string> | null> {
+  const ids = [...new Set(parentKrIds.filter(Boolean))] as string[];
+  if (ids.length === 0) return new Set<string>();
+  if (cycle !== 'month' || !parentObjectiveId) return null;
+  const found = await prisma.keyResult.findMany({
+    where: {
+      id: { in: ids },
+      objective: { id: parentObjectiveId, userId, cycle: 'year' },
+    },
+    select: { id: true },
+  });
+  if (found.length !== ids.length) return null;
+  return new Set(found.map(k => k.id));
+}
+
 // 列表
 router.get('/', async (req: AuthRequest, res) => {
   const list = await prisma.objective.findMany({
     where: { userId: req.userId },
     include: {
-      keyResults: true,
+      keyResults: krWithParent,
       parent: { select: { id: true, title: true, cycle: true } },
     },
     orderBy: { createdAt: 'desc' },
@@ -48,7 +73,7 @@ router.get('/:id', async (req: AuthRequest, res) => {
   const item = await prisma.objective.findFirst({
     where: { id: req.params.id, userId: req.userId },
     include: {
-      keyResults: true,
+      keyResults: krWithParent,
       habits: true,
       parent: { select: { id: true, title: true, cycle: true } },
       children: {
@@ -83,6 +108,16 @@ router.post('/', async (req: AuthRequest, res) => {
     parentObjectiveId = parent.id;
   }
 
+  const validParentKrIds = await validateParentKrIds(
+    data.keyResults.map(kr => kr.parentKrId),
+    parentObjectiveId,
+    data.cycle,
+    req.userId!
+  );
+  if (!validParentKrIds) {
+    return res.status(400).json({ error: '年度 KR 必须属于所选的年度 OKR' });
+  }
+
   const created = await prisma.objective.create({
     data: {
       userId: req.userId!,
@@ -104,10 +139,11 @@ router.post('/', async (req: AuthRequest, res) => {
           targetValue: kr.targetValue,
           currentValue: kr.currentValue,
           dueDate: new Date(kr.dueDate || data.endDate),
+          parentKrId: kr.parentKrId && validParentKrIds.has(kr.parentKrId) ? kr.parentKrId : null,
         })),
       },
     },
-    include: { keyResults: true },
+    include: { keyResults: krWithParent },
   });
   res.json(created);
 });
@@ -143,6 +179,16 @@ router.put('/:id', async (req: AuthRequest, res) => {
     });
     if (!parent) return res.status(400).json({ error: '指定的年度 OKR 不存在' });
     parentObjectiveId = parent.id;
+  }
+
+  const validParentKrIds = await validateParentKrIds(
+    data.keyResults.map(kr => kr.parentKrId),
+    parentObjectiveId,
+    data.cycle,
+    req.userId!
+  );
+  if (!validParentKrIds) {
+    return res.status(400).json({ error: '年度 KR 必须属于所选的年度 OKR' });
   }
 
   const existingKrIds = new Set(exists.keyResults.map(k => k.id));
@@ -186,6 +232,7 @@ router.put('/:id', async (req: AuthRequest, res) => {
             startValue: kr.startValue,
             targetValue: kr.targetValue,
             dueDate: due,
+            parentKrId: kr.parentKrId && validParentKrIds.has(kr.parentKrId) ? kr.parentKrId : null,
           },
         });
       } else {
@@ -198,6 +245,7 @@ router.put('/:id', async (req: AuthRequest, res) => {
             targetValue: kr.targetValue,
             currentValue: kr.currentValue,
             dueDate: due,
+            parentKrId: kr.parentKrId && validParentKrIds.has(kr.parentKrId) ? kr.parentKrId : null,
           },
         });
       }
@@ -207,7 +255,7 @@ router.put('/:id', async (req: AuthRequest, res) => {
   const fresh = await prisma.objective.findFirst({
     where: { id: exists.id },
     include: {
-      keyResults: true,
+      keyResults: krWithParent,
       parent: { select: { id: true, title: true, cycle: true } },
       children: { select: { id: true, title: true, cycle: true, status: true } },
     },

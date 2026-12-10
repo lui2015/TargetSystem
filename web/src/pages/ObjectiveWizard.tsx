@@ -5,6 +5,7 @@ import type { Objective } from '../types';
 
 type KRDraft = {
   title: string;
+  parentKrId?: string;
 };
 
 const categories = [
@@ -136,6 +137,7 @@ export default function ObjectiveWizard() {
         parentObjectiveId: cycle === 'month' && parentObjectiveId ? parentObjectiveId : null,
         keyResults: krs.map(k => ({
           title: k.title,
+          parentKrId: cycle === 'month' && k.parentKrId ? k.parentKrId : null,
           // 以下字段产品已下线，给后端默认值占位即可
           metric: '-',
           startValue: 0,
@@ -370,6 +372,28 @@ export default function ObjectiveWizard() {
                       setKRs(list => list.map((k, i) => (i === idx ? { ...k, title: e.target.value } : k)))
                     }
                   />
+                  {cycle === 'month' && selectedParent && (
+                    <div className="mt-2">
+                      <select
+                        className="input"
+                        value={kr.parentKrId || ''}
+                        onChange={e =>
+                          setKRs(list =>
+                            list.map((k, i) =>
+                              i === idx ? { ...k, parentKrId: e.target.value || undefined } : k
+                            )
+                          )
+                        }
+                      >
+                        <option value="">不承接年度 KR</option>
+                        {selectedParent.keyResults.map(parentKr => (
+                          <option key={parentKr.id} value={parentKr.id}>
+                            ↗ {parentKr.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
               ))}
               {krs.length < 5 && (

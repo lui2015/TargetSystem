@@ -7,6 +7,8 @@ export interface KeyResult {
   targetValue: number;
   currentValue: number;
   dueDate: string;
+  parentKrId?: string | null;
+  parentKr?: { id: string; title: string } | null;
 }
 
 export interface Objective {

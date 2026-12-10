@@ -63,11 +63,15 @@ model KeyResult {
   currentValue Float     @default(0)
   dueDate      DateTime
   createdAt    DateTime  @default(now())
+  parentKrId   String?
 
   objective    Objective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
   tasks        Task[]
+  parentKr     KeyResult? @relation("KeyResultInherit", fields: [parentKrId], references: [id], onDelete: SetNull)
+  children     KeyResult[] @relation("KeyResultInherit")
 
   @@index([objectiveId])
+  @@index([parentKrId])
 }
 
 model Habit {

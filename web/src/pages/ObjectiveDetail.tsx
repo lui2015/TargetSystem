@@ -16,6 +16,7 @@ const categories = [
 type EditableKR = {
   id?: string; // 已有 KR 才会有 id
   title: string;
+  parentKrId?: string;
 };
 
 export default function ObjectiveDetail() {
@@ -60,7 +61,7 @@ export default function ObjectiveDetail() {
     setDraftOutcome(obj.outcome || '');
     setDraftObstacle(obj.obstacle || '');
     setDraftPlan(obj.plan || '');
-    setDraftKRs(obj.keyResults.map(k => ({ id: k.id, title: k.title })));
+    setDraftKRs(obj.keyResults.map(k => ({ id: k.id, title: k.title, parentKrId: k.parentKrId || '' })));
     setErr('');
     setEditing(true);
 
@@ -105,6 +106,7 @@ export default function ObjectiveDetail() {
         keyResults: draftKRs.map(k => ({
           id: k.id,
           title: k.title.trim(),
+          parentKrId: draftCycle === 'month' && k.parentKrId ? k.parentKrId : null,
           // 已下线字段，给默认占位
           metric: '-',
           startValue: 0,
@@ -146,6 +148,8 @@ export default function ObjectiveDetail() {
       obj.keyResults.reduce((acc, kr) => acc + krProgress(kr), 0) / obj.keyResults.length
     );
   }, [obj]);
+
+  const draftParentObj = yearlyOkrs.find(o => o.id === draftParent) || null;
 
   if (!obj) return <div className="p-8 text-subtle">加载中…</div>;
 
@@ -289,27 +293,49 @@ export default function ObjectiveDetail() {
                 {draftKRs.map((kr, idx) => (
                   <div
                     key={kr.id ?? `new-${idx}`}
-                    className="flex items-center gap-2 p-2 border border-border rounded-[var(--radius)] bg-surface-2/40"
+                    className="p-2 border border-border rounded-[var(--radius)] bg-surface-2/40"
                   >
-                    <span className="text-xs text-subtle w-10 shrink-0">KR {idx + 1}</span>
-                    <input
-                      className="input flex-1"
-                      placeholder="关键结果，如：完成 30 次 5 公里跑步"
-                      value={kr.title}
-                      onChange={e =>
-                        setDraftKRs(list =>
-                          list.map((k, i) => (i === idx ? { ...k, title: e.target.value } : k))
-                        )
-                      }
-                    />
-                    {draftKRs.length > 1 && (
-                      <button
-                        type="button"
-                        className="text-xs text-danger px-2"
-                        onClick={() => setDraftKRs(list => list.filter((_, i) => i !== idx))}
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-subtle w-10 shrink-0">KR {idx + 1}</span>
+                      <input
+                        className="input flex-1"
+                        placeholder="关键结果，如：完成 30 次 5 公里跑步"
+                        value={kr.title}
+                        onChange={e =>
+                          setDraftKRs(list =>
+                            list.map((k, i) => (i === idx ? { ...k, title: e.target.value } : k))
+                          )
+                        }
+                      />
+                      {draftKRs.length > 1 && (
+                        <button
+                          type="button"
+                          className="text-xs text-danger px-2"
+                          onClick={() => setDraftKRs(list => list.filter((_, i) => i !== idx))}
+                        >
+                          移除
+                        </button>
+                      )}
+                    </div>
+                    {draftCycle === 'month' && draftParentObj && (
+                      <select
+                        className="input mt-2 w-full"
+                        value={kr.parentKrId || ''}
+                        onChange={e =>
+                          setDraftKRs(list =>
+                            list.map((k, i) =>
+                              i === idx ? { ...k, parentKrId: e.target.value || '' } : k
+                            )
+                          )
+                        }
                       >
-                        移除
-                      </button>
+                        <option value="">不承接年度 KR</option>
+                        {draftParentObj.keyResults.map(parentKr => (
+                          <option key={parentKr.id} value={parentKr.id}>
+                            ↗ {parentKr.title}
+                          </option>
+                        ))}
+                      </select>
                     )}
                   </div>
                 ))}
@@ -382,7 +408,14 @@ export default function ObjectiveDetail() {
               return (
                 <div key={kr.id} className="p-4 border border-border rounded-[var(--radius)] bg-surface-2/40">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="font-medium text-default">{kr.title}</div>
+                    <div className="font-medium text-default">
+                      {kr.title}
+                      {kr.parentKr && (
+                        <div className="text-xs text-accent mt-1">
+                          ↗ 承接年度 KR：{kr.parentKr.title}
+                        </div>
+                      )}
+                    </div>
                     <span className="text-xs text-subtle">进度 {Math.round(p)}%</span>
                   </div>
                   <div className="flex items-center gap-3">
