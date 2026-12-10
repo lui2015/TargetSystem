@@ -360,6 +360,11 @@ export default function Today() {
                     <div className="text-xs text-subtle">
                       已坚持 {h.totalCheckIns ?? 0} {CADENCE_UNIT[(h.cadence as Cadence) || 'daily']}
                     </div>
+                    {h.note && (
+                      <div className="mt-1 text-[11px] text-subtle/80 leading-snug line-clamp-2">
+                        {h.note}
+                      </div>
+                    )}
                   </div>
                   <div
                     className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
