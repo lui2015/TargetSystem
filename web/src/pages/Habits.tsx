@@ -32,6 +32,13 @@ const KIND_TONE: Record<string, string> = {
 };
 // 常用分类（也支持自定义输入）
 const CATEGORY_PRESETS = ['基础认知', '互联网项目管理', '金融投资'];
+const ICON_OPTIONS = [
+  '⭐', '🧠', '📚', '📖', '✍️', '📝', '🎯', '💡',
+  '🔥', '☀️', '🌙', '🌱', '🪴', '💪', '🏃', '🧘',
+  '🚴', '🏆', '💰', '📈', '💹', '🛠️', '🔧', '🧹',
+  '🍎', '🥗', '💧', '🍵', '🚭', '🚫', '🎧', '🎨',
+  '📷', '🎵', '✈️', '🌍', '❤️', '🙂', '👨‍👩‍👧', '💤',
+];
 
 export default function Habits() {
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -385,6 +392,7 @@ function HabitFormModal({
   );
   const [note, setNote] = useState(editingHabit?.note ?? '');
   const [submitting, setSubmitting] = useState(false);
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
 
   async function submit() {
     if (!name.trim()) return alert('请填写名称');
@@ -438,7 +446,51 @@ function HabitFormModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">图标</label>
-              <input className="input" value={icon} onChange={e => setIcon(e.target.value)} maxLength={2} />
+              <div className="flex items-center gap-2">
+                <input
+                  className="input flex-1 min-w-0"
+                  value={icon}
+                  onChange={e => setIcon(e.target.value)}
+                  maxLength={8}
+                  placeholder="⭐"
+                  aria-label="图标"
+                />
+                <button
+                  type="button"
+                  className="btn-secondary px-3 shrink-0"
+                  onClick={() => setIconPickerOpen(v => !v)}
+                  aria-expanded={iconPickerOpen}
+                  title="选择图标"
+                >
+                  {iconPickerOpen ? '收起 ▴' : '选择 ▾'}
+                </button>
+              </div>
+              {iconPickerOpen && (
+                <div className="mt-2 rounded-[var(--radius)] border border-border bg-surface-2/40 p-2">
+                  <div className="grid grid-cols-6 sm:grid-cols-8 gap-0.5">
+                    {ICON_OPTIONS.map(emoji => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        className={`h-8 text-lg rounded-[var(--radius)] transition hover:bg-surface ${
+                          icon === emoji ? 'bg-accent/20 ring-1 ring-accent' : 'bg-surface-2/60'
+                        }`}
+                        onClick={() => {
+                          setIcon(emoji);
+                          setIconPickerOpen(false);
+                        }}
+                        aria-label={`使用图标 ${emoji}`}
+                        title={emoji}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-2 text-[10px] text-subtle">
+                    也可直接在左侧输入框粘贴自定义 emoji
+                  </div>
+                </div>
+              )}
             </div>
             <div>
               <label className="label">颜色</label>
