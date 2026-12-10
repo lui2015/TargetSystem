@@ -13,8 +13,19 @@ const categoryLabels: Record<string, string> = {
   other: '⭐ 其他',
 };
 
+type PlanItem = { id: string; title: string; details: string[] };
+type PlanGroup = { id: string; title: string; items: PlanItem[] };
+type LongTermPlan = { groups: PlanGroup[] };
+
+const EMPTY_PLAN: LongTermPlan = { groups: [] };
+
 export default function Objectives() {
   const [list, setList] = useState<Objective[]>([]);
+  const [plan, setPlan] = useState<LongTermPlan | null>(null);
+  const [draftPlan, setDraftPlan] = useState<LongTermPlan>(EMPTY_PLAN);
+  const [planEditing, setPlanEditing] = useState(false);
+  const [planSaving, setPlanSaving] = useState(false);
+  const [planErr, setPlanErr] = useState('');
 
   async function load() {
     const res = await api.get<Objective[]>('/objectives');
@@ -22,6 +33,13 @@ export default function Objectives() {
   }
   useEffect(() => {
     load();
+  }, []);
+
+  useEffect(() => {
+    api
+      .get<LongTermPlan>('/long-term-plan')
+      .then(setPlan)
+      .catch(() => setPlan(EMPTY_PLAN));
   }, []);
 
   // 拆分年度 / 月度
@@ -44,6 +62,97 @@ export default function Objectives() {
     return map;
   }, [monthly]);
 
+  function newId(prefix: string) {
+    return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function clonePlan(p: LongTermPlan): LongTermPlan {
+    return {
+      groups: p.groups.map(g => ({
+        ...g,
+        items: g.items.map(i => ({ ...i, details: [...i.details] })),
+      })),
+    };
+  }
+
+  function startPlanEdit() {
+    setDraftPlan(clonePlan(plan ?? EMPTY_PLAN));
+    setPlanErr('');
+    setPlanEditing(true);
+  }
+
+  function updateDraftGroup(gi: number, patch: Partial<PlanGroup>) {
+    setDraftPlan(prev => ({
+      groups: prev.groups.map((g, i) => (i === gi ? { ...g, ...patch } : g)),
+    }));
+  }
+
+  function updateDraftItem(gi: number, ii: number, patch: Partial<PlanItem>) {
+    setDraftPlan(prev => ({
+      groups: prev.groups.map((g, i) =>
+        i === gi
+          ? { ...g, items: g.items.map((it, j) => (j === ii ? { ...it, ...patch } : it)) }
+          : g
+      ),
+    }));
+  }
+
+  function addGroup() {
+    setDraftPlan(prev => ({
+      groups: [...prev.groups, { id: newId('group'), title: '', items: [] }],
+    }));
+  }
+
+  function removeGroup(gi: number) {
+    setDraftPlan(prev => ({ groups: prev.groups.filter((_, i) => i !== gi) }));
+  }
+
+  function addItem(gi: number) {
+    setDraftPlan(prev => ({
+      groups: prev.groups.map((g, i) =>
+        i === gi ? { ...g, items: [...g.items, { id: newId('item'), title: '', details: [] }] } : g
+      ),
+    }));
+  }
+
+  function removeItem(gi: number, ii: number) {
+    setDraftPlan(prev => ({
+      groups: prev.groups.map((g, i) =>
+        i === gi ? { ...g, items: g.items.filter((_, j) => j !== ii) } : g
+      ),
+    }));
+  }
+
+  function setDetails(gi: number, ii: number, value: string) {
+    updateDraftItem(gi, ii, {
+      details: value
+        .split('\n')
+        .map(s => s.trim())
+        .filter(Boolean),
+    });
+  }
+
+  async function savePlan() {
+    const invalid = draftPlan.groups.some(
+      g => !g.title.trim() || g.items.some(it => !it.title.trim())
+    );
+    if (invalid) {
+      setPlanErr('请填写分组名称和目标名称');
+      return;
+    }
+    setPlanSaving(true);
+    setPlanErr('');
+    try {
+      const saved = await api.put<LongTermPlan>('/long-term-plan', draftPlan);
+      setPlan(saved);
+      setPlanEditing(false);
+    } catch (e: any) {
+      setPlanErr(e?.message || '保存失败');
+    } finally {
+      setPlanSaving(false);
+    }
+  }
+
   return (
     <div className="max-w-6xl mx-auto p-4 md:p-8">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6 md:mb-8">
@@ -57,6 +166,129 @@ export default function Objectives() {
           + 新建目标
         </Link>
       </div>
+
+      <section className="card mb-8">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <h2 className="text-lg md:text-xl font-semibold text-default">🌳 长期规划</h2>
+            <div className="text-xs text-subtle mt-1">
+              底层目标打基础 · 中层目标做贡献 · 上层目标探边界
+            </div>
+          </div>
+          {!planEditing && (
+            <button className="btn-secondary w-full md:w-auto" onClick={startPlanEdit}>
+              编辑
+            </button>
+          )}
+        </div>
+
+        {!planEditing ? (
+          plan ? (
+            <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+              {plan.groups.map(g => (
+                <div key={g.id} className="rounded-[var(--radius)] border border-border bg-surface-2/40 p-4">
+                  <div className="font-semibold text-accent mb-3">{g.title}</div>
+                  <div className="space-y-3">
+                    {g.items.map(it => (
+                      <div key={it.id} className="border-l-2 border-accent/40 pl-3">
+                        <div className="text-sm text-default">{it.title}</div>
+                        {it.details.length > 0 && (
+                          <div className="mt-1 space-y-0.5">
+                            {it.details.map((d, i) => (
+                              <div key={i} className="text-xs text-muted">↳ {d}</div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    {g.items.length === 0 && (
+                      <div className="text-xs text-subtle">暂无目标</div>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {plan.groups.length === 0 && (
+                <div className="md:col-span-3 text-sm text-muted py-6 text-center">
+                  还没有长期规划，点击“编辑”开始填写。
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="mt-5 text-sm text-subtle py-6 text-center">加载中…</div>
+          )
+        ) : (
+          <div className="mt-5 space-y-4">
+            {draftPlan.groups.map((g, gi) => (
+              <div key={g.id} className="p-4 rounded-[var(--radius)] border border-border bg-surface-2/40">
+                <div className="flex items-center gap-2 mb-3">
+                  <input
+                    className="input"
+                    value={g.title}
+                    onChange={e => updateDraftGroup(gi, { title: e.target.value })}
+                    placeholder="分组名称，如：底层目标"
+                    maxLength={40}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeGroup(gi)}
+                    className="shrink-0 text-xs text-danger px-2 py-1 rounded hover:bg-surface-2"
+                  >
+                    删除分组
+                  </button>
+                </div>
+                <div className="space-y-3 md:pl-4">
+                  {g.items.map((it, ii) => (
+                    <div key={it.id} className="p-3 rounded-[var(--radius)] border border-border bg-surface">
+                      <div className="flex items-center gap-2 mb-2">
+                        <input
+                          className="input"
+                          value={it.title}
+                          onChange={e => updateDraftItem(gi, ii, { title: e.target.value })}
+                          placeholder="目标名称"
+                          maxLength={80}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeItem(gi, ii)}
+                          className="shrink-0 text-xs text-danger px-2 py-1 rounded hover:bg-surface-2"
+                        >
+                          删除
+                        </button>
+                      </div>
+                      <textarea
+                        className="input h-16"
+                        value={it.details.join('\n')}
+                        onChange={e => setDetails(gi, ii, e.target.value)}
+                        placeholder="细分目标，每行一条"
+                      />
+                    </div>
+                  ))}
+                  <button type="button" className="btn-secondary w-full" onClick={() => addItem(gi)}>
+                    + 添加目标
+                  </button>
+                </div>
+              </div>
+            ))}
+            <button type="button" className="btn-secondary w-full" onClick={addGroup}>
+              + 添加分组
+            </button>
+            {planErr && <div className="text-sm text-danger">{planErr}</div>}
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn-ghost" onClick={() => setPlanEditing(false)}>
+                取消
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={planSaving}
+                onClick={savePlan}
+              >
+                {planSaving ? '保存中…' : '保存'}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
 
       {list.length === 0 ? (
         <div className="card text-center py-16">

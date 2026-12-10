@@ -10,6 +10,7 @@ import checkInsRouter from './routes/checkins';
 import tasksRouter from './routes/tasks';
 import reviewsRouter from './routes/reviews';
 import exportRouter from './routes/export';
+import longTermPlanRouter from './routes/longTermPlan';
 
 const app = express();
 app.use(cors());
@@ -24,6 +25,7 @@ app.use('/api/checkins', checkInsRouter);
 app.use('/api/tasks', tasksRouter);
 app.use('/api/reviews', reviewsRouter);
 app.use('/api/export', exportRouter);
+app.use('/api/long-term-plan', longTermPlanRouter);
 
 // 生产模式：托管前端静态资源（单端口交付，避免跨域/反向代理）
 const webDist = process.env.WEB_DIST || path.resolve(__dirname, '../../web/dist');

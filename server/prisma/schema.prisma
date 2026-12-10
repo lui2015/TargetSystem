@@ -153,3 +153,9 @@ model Review {
   @@unique([userId, type, periodKey])
   @@index([userId])
 }
+
+model LongTermPlan {
+  id        String   @id @default("default")
+  data      String   // JSON 字符串，保存长期规划分组与条目
+  updatedAt DateTime @updatedAt
+}
