@@ -28,6 +28,10 @@ export default function Objectives() {
   const [planEditing, setPlanEditing] = useState(false);
   const [planSaving, setPlanSaving] = useState(false);
   const [planErr, setPlanErr] = useState('');
+  const [krEdit, setKrEdit] = useState<{ objective: Objective; kr: KeyResult } | null>(null);
+  const [krDraft, setKrDraft] = useState({ title: '', progress: 0 });
+  const [krSaving, setKrSaving] = useState(false);
+  const [krErr, setKrErr] = useState('');
 
   async function load() {
     const res = await api.get<Objective[]>('/objectives');
@@ -43,6 +47,66 @@ export default function Objectives() {
       .then(setPlan)
       .catch(() => setPlan(EMPTY_PLAN));
   }, []);
+
+  function openKrEditor(objective: Objective, kr: KeyResult) {
+    setKrEdit({ objective, kr });
+    setKrDraft({ title: kr.title, progress: krProgress(kr) });
+    setKrErr('');
+  }
+
+  function krValueFromProgress(kr: KeyResult, progress: number) {
+    const total = kr.targetValue - kr.startValue;
+    if (total > 0 && kr.targetValue !== 1) {
+      return kr.startValue + (Math.max(0, Math.min(100, progress)) / 100) * total;
+    }
+    return Math.max(0, Math.min(100, progress));
+  }
+
+  async function saveKrEdit() {
+    if (!krEdit) return;
+    const title = krDraft.title.trim();
+    if (!title) {
+      setKrErr('TODO 内容不能为空');
+      return;
+    }
+    setKrSaving(true);
+    setKrErr('');
+    try {
+      const { objective, kr } = krEdit;
+      const updated = await api.put<Objective>(`/objectives/${objective.id}`, {
+        title: objective.title,
+        category: objective.category,
+        cycle: objective.cycle,
+        startDate: objective.startDate,
+        endDate: objective.endDate,
+        parentObjectiveId: objective.parentObjectiveId || null,
+        wish: objective.wish || '',
+        outcome: objective.outcome || '',
+        obstacle: objective.obstacle || '',
+        plan: objective.plan || '',
+        keyResults: objective.keyResults.map(item => ({
+          id: item.id,
+          title: item.id === kr.id ? title : item.title,
+          metric: item.metric || '-',
+          startValue: item.startValue,
+          targetValue: item.targetValue,
+          currentValue: item.currentValue,
+          dueDate: item.dueDate,
+          parentKrId: item.parentKrId || null,
+        })),
+      });
+      const targetKr = updated.keyResults.find(item => item.id === kr.id) || kr;
+      await api.patch(`/objectives/kr/${targetKr.id}`, {
+        currentValue: krValueFromProgress(targetKr, krDraft.progress),
+      });
+      setKrEdit(null);
+      await load();
+    } catch (e: any) {
+      setKrErr(e?.message || '保存失败');
+    } finally {
+      setKrSaving(false);
+    }
+  }
 
   // 拆分年度 / 月度
   const yearly = useMemo(
@@ -353,7 +417,7 @@ export default function Objectives() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {orderedMonthly.map(o => (
-                  <ObjectiveCard key={o.id} obj={o} compact />
+                  <ObjectiveCard key={o.id} obj={o} compact onEditKr={openKrEditor} />
                 ))}
               </div>
             )}
@@ -369,6 +433,61 @@ export default function Objectives() {
               </div>
             </Section>
           )}
+        </div>
+      )}
+
+      {krEdit && (
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={e => {
+            if (e.target === e.currentTarget && !krSaving) setKrEdit(null);
+          }}
+        >
+          <div className="bg-surface rounded-[var(--radius)] w-full max-w-md max-h-[90vh] overflow-auto border border-border shadow-xl">
+            <div className="p-5 border-b border-border flex justify-between items-center">
+              <h2 className="font-semibold text-default">✏️ 编辑 TODO</h2>
+              <button
+                className="text-subtle hover:text-default"
+                onClick={() => setKrEdit(null)}
+                disabled={krSaving}
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div>
+                <label className="label">TODO 内容</label>
+                <textarea
+                  className="input h-24"
+                  value={krDraft.title}
+                  onChange={e => setKrDraft(d => ({ ...d, title: e.target.value }))}
+                  maxLength={200}
+                />
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="label mb-0">完成进度</label>
+                  <span className="text-sm font-semibold text-accent">{krDraft.progress}%</span>
+                </div>
+                <input
+                  className="w-full"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={krDraft.progress}
+                  onChange={e => setKrDraft(d => ({ ...d, progress: Number(e.target.value) }))}
+                />
+              </div>
+              {krErr && <div className="text-sm text-danger">{krErr}</div>}
+            </div>
+            <div className="p-5 border-t border-border flex justify-end gap-2">
+              <button className="btn-ghost" onClick={() => setKrEdit(null)} disabled={krSaving}>取消</button>
+              <button className="btn-primary" onClick={saveKrEdit} disabled={krSaving}>
+                {krSaving ? '保存中…' : '保存'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -410,10 +529,12 @@ function ObjectiveCard({
   obj,
   childCount,
   compact = false,
+  onEditKr,
 }: {
   obj: Objective;
   childCount?: number;
   compact?: boolean;
+  onEditKr?: (objective: Objective, kr: KeyResult) => void;
 }) {
   const emphasizeKr = obj.cycle === 'month';
   const [krOpen, setKrOpen] = useState(true);
@@ -470,13 +591,40 @@ function ObjectiveCard({
         <div className={`mt-3 border-t border-border pt-3 ${emphasizeKr ? 'space-y-3' : 'space-y-2'}`}>
           {obj.keyResults.map(kr => {
             const krProgressValue = krProgress(kr);
+            if (emphasizeKr) {
+              return (
+                <button
+                  key={kr.id}
+                  type="button"
+                  className="w-full text-left group"
+                  title="点击编辑 TODO"
+                  onClick={() => onEditKr?.(obj, kr)}
+                >
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="font-semibold text-default leading-snug break-words group-hover:text-accent transition">
+                      {kr.title}
+                    </span>
+                    <span className="flex items-center gap-1 shrink-0 self-center">
+                      <span className="text-xs text-subtle group-hover:text-accent" aria-hidden="true">✎</span>
+                      <span className="text-sm font-semibold text-accent">{krProgressValue}%</span>
+                    </span>
+                  </span>
+                  <span className="mt-1 block rounded-full bg-surface-2 overflow-hidden h-1.5">
+                    <span
+                      className="block h-full bg-accent transition-all"
+                      style={{ width: `${krProgressValue}%` }}
+                    />
+                  </span>
+                </button>
+              );
+            }
             return (
-              <div key={kr.id} className={emphasizeKr ? 'text-lg' : 'text-xs'}>
+              <div key={kr.id} className="text-xs">
                 <div className="flex items-start justify-between gap-2">
-                  <span className={`${emphasizeKr ? 'font-semibold ' : ''}text-default leading-snug break-words`}>{kr.title}</span>
-                  <span className={emphasizeKr ? 'text-sm font-semibold text-accent shrink-0 self-center' : 'text-accent shrink-0'}>{krProgressValue}%</span>
+                  <span className="text-default leading-snug break-words">{kr.title}</span>
+                  <span className="text-accent shrink-0">{krProgressValue}%</span>
                 </div>
-                <div className={`mt-1 rounded-full bg-surface-2 overflow-hidden ${emphasizeKr ? 'h-1.5' : 'h-1'}`}>
+                <div className="mt-1 rounded-full bg-surface-2 overflow-hidden h-1">
                   <div
                     className="h-full bg-accent transition-all"
                     style={{ width: `${krProgressValue}%` }}
