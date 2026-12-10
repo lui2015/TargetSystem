@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import { api } from '../lib/api';
 import ThemeSwitcher from './ThemeSwitcher';
@@ -14,6 +14,7 @@ const navs = [
 export default function Layout() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
+  const location = useLocation();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -51,6 +52,16 @@ export default function Layout() {
       setExporting(false);
       setSettingsOpen(false);
     }
+  }
+
+  function handleNewObjective() {
+    nav('/objectives/new');
+    setSettingsOpen(false);
+  }
+
+  function handleEditPlan() {
+    window.dispatchEvent(new Event('targetsystem:edit-long-term-plan'));
+    setSettingsOpen(false);
   }
 
   return (
@@ -113,6 +124,30 @@ export default function Layout() {
                       <div className="text-[11px] text-subtle truncate">@{user?.username}</div>
                     </div>
                   </div>
+
+                  <div className="my-1 border-t border-border" />
+
+                  <div className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-subtle">
+                    目标快捷操作
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleNewObjective}
+                    className="w-full flex items-center gap-3 px-2 py-2 rounded-[var(--radius)] text-left transition hover:bg-surface-2"
+                  >
+                    <span className="text-lg leading-none">➕</span>
+                    <span className="text-sm font-medium text-default">新建目标</span>
+                  </button>
+                  {location.pathname === '/objectives' && (
+                    <button
+                      type="button"
+                      onClick={handleEditPlan}
+                      className="w-full flex items-center gap-3 px-2 py-2 rounded-[var(--radius)] text-left transition hover:bg-surface-2"
+                    >
+                      <span className="text-lg leading-none">🌳</span>
+                      <span className="text-sm font-medium text-default">编辑长期规划</span>
+                    </button>
+                  )}
 
                   <div className="my-1 border-t border-border" />
 

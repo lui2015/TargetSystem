@@ -109,6 +109,12 @@ export default function Objectives() {
     setPlanEditing(true);
   }
 
+  useEffect(() => {
+    const onEditPlan = () => startPlanEdit();
+    window.addEventListener('targetsystem:edit-long-term-plan', onEditPlan);
+    return () => window.removeEventListener('targetsystem:edit-long-term-plan', onEditPlan);
+  }, [startPlanEdit]);
+
   function updateDraftGroup(gi: number, patch: Partial<PlanGroup>) {
     setDraftPlan(prev => ({
       groups: prev.groups.map((g, i) => (i === gi ? { ...g, ...patch } : g)),
@@ -190,9 +196,6 @@ export default function Objectives() {
             年度定方向 · 月度抓落地，OKR 上下对齐。
           </div>
         </div>
-        <Link to="/objectives/new" className="btn-primary w-full md:w-auto">
-          + 新建目标
-        </Link>
       </div>
 
       <section className="card mb-8">
@@ -203,11 +206,6 @@ export default function Objectives() {
               底层目标打基础 · 中层目标做贡献 · 上层目标探边界
             </div>
           </div>
-          {!planEditing && (
-            <button className="btn-secondary w-full md:w-auto" onClick={startPlanEdit}>
-              编辑
-            </button>
-          )}
         </div>
 
         {!planEditing ? (
@@ -237,7 +235,7 @@ export default function Objectives() {
               ))}
               {plan.groups.length === 0 && (
                 <div className="md:col-span-3 text-sm text-muted py-6 text-center">
-                  还没有长期规划，点击“编辑”开始填写。
+                  还没有长期规划，可在右上角设置中点击“编辑长期规划”开始填写。
                 </div>
               )}
             </div>
