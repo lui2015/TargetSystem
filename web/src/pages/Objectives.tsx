@@ -416,7 +416,7 @@ function ObjectiveCard({
   compact?: boolean;
 }) {
   const emphasizeKr = obj.cycle === 'month';
-  const [krOpen, setKrOpen] = useState(emphasizeKr);
+  const [krOpen, setKrOpen] = useState(true);
   const progress = calcProgress(obj);
   const daysLeft = Math.max(
     0,
