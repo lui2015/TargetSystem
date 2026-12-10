@@ -21,6 +21,11 @@ const CADENCE_TABS: { key: Cadence; label: string }[] = [
   { key: 'yearly', label: '每年' },
 ];
 const CADENCE_STORAGE_KEY = 'today.habitCadence';
+const PRIORITY_TONE: Record<string, string> = {
+  P0: 'bg-danger/15 text-danger border-danger/30',
+  P1: 'bg-warning/15 text-warning border-warning/30',
+  P2: 'bg-accent/15 text-accent border-accent/30',
+};
 // 不同周期下"已坚持"的计量单位
 const CADENCE_UNIT: Record<Cadence, string> = {
   daily: '天',
@@ -332,6 +337,7 @@ export default function Today() {
             <ul className="space-y-2">
               {habitsInCadence.map(h => {
                 const noteParts = h.note ? splitNoteTag(h.note) : null;
+                const priority = h.priority || 'P1';
                 return (
                 <li
                   key={h.id}
@@ -353,6 +359,14 @@ export default function Today() {
                       <div className={`font-medium text-default truncate ${h.checkedToday ? 'line-through opacity-60' : ''}`}>
                         {h.name}
                       </div>
+                      <span
+                        className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border ${
+                          PRIORITY_TONE[priority] || PRIORITY_TONE.P1
+                        }`}
+                        title={`优先级 ${priority}`}
+                      >
+                        {priority}
+                      </span>
                       {h.category && (
                         <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border border-accent/30 bg-accent/10 text-accent">
                           {h.category}
