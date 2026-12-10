@@ -351,14 +351,6 @@ export default function ObjectiveDetail() {
               </div>
             </div>
 
-            {/* WOOP */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <WoopEdit label="W · Wish 愿望" value={draftWish} setValue={setDraftWish} />
-              <WoopEdit label="O · Outcome 最佳结果" value={draftOutcome} setValue={setDraftOutcome} />
-              <WoopEdit label="O · Obstacle 最大障碍" value={draftObstacle} setValue={setDraftObstacle} />
-              <WoopEdit label="P · Plan If-Then 应对" value={draftPlan} setValue={setDraftPlan} />
-            </div>
-
             {err && <div className="mt-3 text-sm text-danger">{err}</div>}
           </div>
         )}
@@ -447,27 +439,6 @@ function WoopItem({ label, value }: { label: string; value?: string | null }) {
     <div className="p-3 bg-surface-2 rounded-[var(--radius)]">
       <div className="text-xs text-muted mb-1">{label}</div>
       <div className="text-default whitespace-pre-wrap">{value}</div>
-    </div>
-  );
-}
-
-function WoopEdit({
-  label,
-  value,
-  setValue,
-}: {
-  label: string;
-  value: string;
-  setValue: (v: string) => void;
-}) {
-  return (
-    <div>
-      <label className="label">{label}</label>
-      <textarea
-        className="input h-20"
-        value={value}
-        onChange={e => setValue(e.target.value)}
-      />
     </div>
   );
 }
