@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
-import type { Objective } from '../types';
+import type { KeyResult, Objective } from '../types';
 
 const categoryLabels: Record<string, string> = {
   career: '💼 职业',
@@ -421,44 +421,88 @@ function ObjectiveCard({
   childCount?: number;
   compact?: boolean;
 }) {
+  const [krOpen, setKrOpen] = useState(false);
   const progress = calcProgress(obj);
   const daysLeft = Math.max(
     0,
     Math.ceil((new Date(obj.endDate).getTime() - Date.now()) / 86400000)
   );
   return (
-    <Link to={`/objectives/${obj.id}`} className="card hover:shadow-glow-sm transition block">
-      <div className="flex items-center gap-2 text-xs text-subtle mb-3 flex-wrap">
-        <span>{categoryLabels[obj.category] || obj.category}</span>
-        <span>·</span>
-        <span>{cycleLabel(obj.cycle)}</span>
-        {obj.parent && (
-          <span className="text-accent" title="承接的年度 OKR">
-            ↗ {obj.parent.title}
-          </span>
+    <div className="card hover:shadow-glow-sm transition">
+      <Link to={`/objectives/${obj.id}`} className="block">
+        <div className="flex items-center gap-2 text-xs text-subtle mb-3 flex-wrap">
+          <span>{categoryLabels[obj.category] || obj.category}</span>
+          <span>·</span>
+          <span>{cycleLabel(obj.cycle)}</span>
+          {obj.parent && (
+            <span className="text-accent" title="承接的年度 OKR">
+              ↗ {obj.parent.title}
+            </span>
+          )}
+          <span className="ml-auto">剩余 {daysLeft} 天</span>
+        </div>
+        <div className={`font-semibold text-default ${compact ? 'text-base line-clamp-3 mb-2' : 'text-lg line-clamp-2 mb-3'}`}>
+          {obj.title}
+        </div>
+        <div className="mb-3">
+          <div className="flex justify-between text-xs text-muted mb-1">
+            <span>整体进度</span>
+            <span className="font-medium text-accent">{progress}%</span>
+          </div>
+          <div className="w-full h-2 rounded-full bg-surface-2 overflow-hidden">
+            <div className="h-full bg-accent transition-all" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      </Link>
+      <div className="text-xs text-muted flex flex-wrap items-center gap-x-3 gap-y-1">
+        {obj.keyResults.length > 0 ? (
+          <button
+            type="button"
+            className="inline-flex items-center gap-1 text-muted hover:text-accent transition"
+            aria-expanded={krOpen}
+            onClick={() => setKrOpen(open => !open)}
+          >
+            <span>{obj.keyResults.length} 个关键结果</span>
+            <span className="text-accent" aria-hidden="true">{krOpen ? '▴' : '▾'}</span>
+          </button>
+        ) : (
+          <span>0 个关键结果</span>
         )}
-        <span className="ml-auto">剩余 {daysLeft} 天</span>
-      </div>
-      <div className={`font-semibold text-default ${compact ? 'text-base line-clamp-3 mb-2' : 'text-lg line-clamp-2 mb-3'}`}>
-        {obj.title}
-      </div>
-      <div className="mb-3">
-        <div className="flex justify-between text-xs text-muted mb-1">
-          <span>整体进度</span>
-          <span className="font-medium text-accent">{progress}%</span>
-        </div>
-        <div className="w-full h-2 rounded-full bg-surface-2 overflow-hidden">
-          <div className="h-full bg-accent transition-all" style={{ width: `${progress}%` }} />
-        </div>
-      </div>
-      <div className="text-xs text-muted flex items-center gap-3">
-        <span>{obj.keyResults.length} 个关键结果</span>
         {typeof childCount === 'number' && childCount > 0 && (
           <span className="text-accent">· 已被 {childCount} 个月度 OKR 承接</span>
         )}
       </div>
-    </Link>
+      {krOpen && obj.keyResults.length > 0 && (
+        <div className="mt-3 space-y-2 border-t border-border pt-3">
+          {obj.keyResults.map(kr => {
+            const krProgressValue = krProgress(kr);
+            return (
+              <div key={kr.id} className="text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-default leading-snug break-words">{kr.title}</span>
+                  <span className="text-accent shrink-0">{krProgressValue}%</span>
+                </div>
+                <div className="mt-1 h-1 rounded-full bg-surface-2 overflow-hidden">
+                  <div
+                    className="h-full bg-accent transition-all"
+                    style={{ width: `${krProgressValue}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
+}
+
+function krProgress(kr: KeyResult): number {
+  const total = kr.targetValue - kr.startValue;
+  if (total > 0 && kr.targetValue !== 1) {
+    return Math.max(0, Math.min(100, ((kr.currentValue - kr.startValue) / total) * 100));
+  }
+  return Math.max(0, Math.min(100, kr.currentValue));
 }
 
 function cycleLabel(cycle: string) {
