@@ -415,7 +415,7 @@ function ObjectiveCard({
   childCount?: number;
   compact?: boolean;
 }) {
-  const [krOpen, setKrOpen] = useState(false);
+  const [krOpen, setKrOpen] = useState(true);
   const progress = calcProgress(obj);
   const daysLeft = Math.max(
     0,
@@ -462,16 +462,16 @@ function ObjectiveCard({
         )}
       </div>
       {krOpen && obj.keyResults.length > 0 && (
-        <div className="mt-3 space-y-2 border-t border-border pt-3">
+        <div className="mt-3 space-y-3 border-t border-border pt-3">
           {obj.keyResults.map(kr => {
             const krProgressValue = krProgress(kr);
             return (
-              <div key={kr.id} className="text-xs">
+              <div key={kr.id} className={compact ? 'text-lg' : 'text-xl'}>
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-default leading-snug break-words">{kr.title}</span>
-                  <span className="text-accent shrink-0">{krProgressValue}%</span>
+                  <span className="font-semibold text-default leading-snug break-words">{kr.title}</span>
+                  <span className="text-sm font-semibold text-accent shrink-0 self-center">{krProgressValue}%</span>
                 </div>
-                <div className="mt-1 h-1 rounded-full bg-surface-2 overflow-hidden">
+                <div className="mt-1 h-1.5 rounded-full bg-surface-2 overflow-hidden">
                   <div
                     className="h-full bg-accent transition-all"
                     style={{ width: `${krProgressValue}%` }}
