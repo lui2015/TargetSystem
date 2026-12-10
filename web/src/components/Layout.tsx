@@ -74,11 +74,6 @@ export default function Layout() {
     setSettingsOpen(false);
   }
 
-  function handleNewHabit() {
-    nav('/habits?new=1');
-    setSettingsOpen(false);
-  }
-
   function handleEditHabit() {
     window.dispatchEvent(new Event('targetsystem:edit-habit'));
     setSettingsOpen(false);
@@ -181,14 +176,6 @@ export default function Layout() {
                   >
                     <span className="text-lg leading-none">🔁</span>
                     <span className="text-sm font-medium text-default">习惯管理</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNewHabit}
-                    className="w-full flex items-center gap-3 px-2 py-2 rounded-[var(--radius)] text-left transition hover:bg-surface-2"
-                  >
-                    <span className="text-lg leading-none">➕</span>
-                    <span className="text-sm font-medium text-default">新建习惯</span>
                   </button>
                   {location.pathname === '/habits' && (
                     <button
