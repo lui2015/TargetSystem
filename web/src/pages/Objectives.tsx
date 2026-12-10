@@ -308,9 +308,9 @@ export default function Objectives() {
             {yearly.length === 0 ? (
               <EmptyHint text="还没有年度 OKR。先定一个全年方向？" />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {yearly.map(o => (
-                  <ObjectiveCard key={o.id} obj={o} childCount={monthlyGrouped.get(o.id)?.length ?? 0} />
+                  <ObjectiveCard key={o.id} obj={o} childCount={monthlyGrouped.get(o.id)?.length ?? 0} compact />
                 ))}
               </div>
             )}
@@ -412,7 +412,15 @@ function EmptyHint({ text }: { text: string }) {
   );
 }
 
-function ObjectiveCard({ obj, childCount }: { obj: Objective; childCount?: number }) {
+function ObjectiveCard({
+  obj,
+  childCount,
+  compact = false,
+}: {
+  obj: Objective;
+  childCount?: number;
+  compact?: boolean;
+}) {
   const progress = calcProgress(obj);
   const daysLeft = Math.max(
     0,
@@ -431,7 +439,9 @@ function ObjectiveCard({ obj, childCount }: { obj: Objective; childCount?: numbe
         )}
         <span className="ml-auto">剩余 {daysLeft} 天</span>
       </div>
-      <div className="font-semibold text-lg mb-3 line-clamp-2 text-default">{obj.title}</div>
+      <div className={`font-semibold text-default ${compact ? 'text-base line-clamp-3 mb-2' : 'text-lg line-clamp-2 mb-3'}`}>
+        {obj.title}
+      </div>
       <div className="mb-3">
         <div className="flex justify-between text-xs text-muted mb-1">
           <span>整体进度</span>
