@@ -345,17 +345,7 @@ export default function Objectives() {
                   if (kids.length === 0) return null;
                   return (
                     <div key={parent.id}>
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="text-xs text-subtle">承接</span>
-                        <Link
-                          to={`/objectives/${parent.id}`}
-                          className="text-sm font-medium text-accent hover:underline"
-                        >
-                          🗓️ {parent.title}
-                        </Link>
-                        <span className="text-xs text-subtle">· {kids.length} 个月度</span>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pl-4 border-l-2 border-accent/30">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         {kids.map(o => (
                           <ObjectiveCard key={o.id} obj={o} />
                         ))}
@@ -447,11 +437,6 @@ function ObjectiveCard({
           <span>{categoryLabels[obj.category] || obj.category}</span>
           <span>·</span>
           <span>{cycleLabel(obj.cycle)}</span>
-          {obj.parent && (
-            <span className="text-accent" title="承接的年度 OKR">
-              ↗ {obj.parent.title}
-            </span>
-          )}
           <span className="ml-auto">剩余 {daysLeft} 天</span>
         </div>
         <div className={`font-semibold text-default ${compact ? 'text-base line-clamp-3 mb-2' : 'text-lg line-clamp-2 mb-3'}`}>
