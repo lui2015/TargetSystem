@@ -73,22 +73,29 @@ export interface Task {
   dueDate?: string | null;
 }
 
-export interface WeeklySummary {
+export interface ReviewSummary {
   periodKey: string;
-  weekRange: { start: string; end: string };
+  periodRange: { start: string; end: string };
+  weekRange?: { start: string; end: string };
   habitsCount: number;
   checkInsCount: number;
   habitCompletionRate: number;
   tasksCount: number;
   tasksDoneCount: number;
   taskCompletionRate: number;
-  // 扩展统计
   weeklyCheckedHabitsCount: number;
   totalCheckedHabitsCount: number;
   totalCheckedDays: number;
   weeklyTasksDoneCount: number;
   totalTasksDoneCount: number;
+  okrCount: number;
+  okrCompletionRate: number;
+  completedObjectivesCount: number;
+  krCount: number;
+  completedKrCount: number;
 }
+
+export type WeeklySummary = ReviewSummary;
 
 export interface Review {
   id: string;

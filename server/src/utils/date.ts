@@ -33,6 +33,18 @@ export function getWeekRange(d: Date = new Date()): { start: Date; end: Date } {
   return { start, end };
 }
 
+/** 当月起止（1 日 00:00 到月末 23:59:59） */
+export function getMonthRange(d: Date = new Date()): { start: Date; end: Date } {
+  const start = new Date(d.getFullYear(), d.getMonth(), 1, 0, 0, 0, 0);
+  const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
+  return { start, end };
+}
+
+/** 返回 YYYY-MM */
+export function getMonthKey(d: Date = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 /** 两个日期之间的所有 YYYY-MM-DD */
 export function datesBetween(start: Date, end: Date): string[] {
   const result: string[] = [];

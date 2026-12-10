@@ -1,9 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
-import type { Review, WeeklySummary } from '../types';
+import type { Review, ReviewSummary } from '../types';
+
+type ReviewPeriod = 'weekly' | 'monthly';
+
+const PERIOD_META: Record<ReviewPeriod, { title: string; current: string; next: string }> = {
+  weekly: { title: '周复盘', current: '本周', next: '下周' },
+  monthly: { title: '月复盘', current: '本月', next: '下月' },
+};
 
 export default function ReviewPage() {
-  const [summary, setSummary] = useState<WeeklySummary | null>(null);
+  const [period, setPeriod] = useState<ReviewPeriod>('weekly');
+  const requestIdRef = useRef(0);
+  const [summary, setSummary] = useState<ReviewSummary | null>(null);
   const [current, setCurrent] = useState<Review | null>(null);
   const [history, setHistory] = useState<Review[]>([]);
   const [keep, setKeep] = useState('');
@@ -14,23 +23,24 @@ export default function ReviewPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
 
   async function load() {
+    const requestId = ++requestIdRef.current;
     const [s, c, list] = await Promise.all([
-      api.get<WeeklySummary>('/reviews/weekly/summary'),
-      api.get<Review | null>('/reviews/current/weekly'),
+      api.get<ReviewSummary>(`/reviews/${period}/summary`),
+      api.get<Review | null>(`/reviews/current/${period}`),
       api.get<Review[]>('/reviews'),
     ]);
+    if (requestId !== requestIdRef.current) return;
     setSummary(s);
     setCurrent(c);
-    if (c) {
-      setKeep(c.keep || '');
-      setProblem(c.problem || '');
-      setTryNext(c.tryNext || '');
-    }
+    setKeep(c?.keep || '');
+    setProblem(c?.problem || '');
+    setTryNext(c?.tryNext || '');
     setHistory(list);
   }
   useEffect(() => {
+    setSummary(null);
     load();
-  }, []);
+  }, [period]);
 
   async function save() {
     if (!summary) return;
@@ -38,14 +48,14 @@ export default function ReviewPage() {
     setSavedMsg('');
     try {
       await api.post('/reviews', {
-        type: 'weekly',
+        type: period,
         periodKey: summary.periodKey,
         keep,
         problem,
         tryNext,
         summary: JSON.stringify(summary),
       });
-      setSavedMsg('✅ 已保存，下周继续加油！');
+      setSavedMsg(`✅ 已保存，${PERIOD_META[period].next}继续加油！`);
       load();
     } catch (e: any) {
       setSavedMsg(e?.message || '保存失败');
@@ -57,17 +67,35 @@ export default function ReviewPage() {
 
   if (!summary) return <div className="p-8 text-subtle">加载中…</div>;
 
+  const meta = PERIOD_META[period];
+
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-8">
+      <div className="flex items-center gap-2 mb-4">
+        {(['weekly', 'monthly'] as ReviewPeriod[]).map(p => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => setPeriod(p)}
+            className={`px-3 py-1.5 rounded-[var(--radius)] text-sm transition border ${
+              period === p
+                ? 'bg-accent/15 text-accent border-accent/30 font-medium'
+                : 'text-muted border-transparent hover:bg-surface-2 hover:text-default'
+            }`}
+          >
+            {PERIOD_META[p].title}
+          </button>
+        ))}
+      </div>
       <div className="mb-6 md:mb-8">
-        <h1 className="text-2xl md:text-3xl font-bold text-default font-display">周复盘</h1>
+        <h1 className="text-2xl md:text-3xl font-bold text-default font-display">{meta.title}</h1>
         <div className="text-sm md:text-base text-muted mt-1 break-all">
-          {summary.weekRange.start} → {summary.weekRange.end} · {summary.periodKey}
+          {summary.periodRange.start} → {summary.periodRange.end} · {summary.periodKey}
         </div>
       </div>
 
-      {/* 本周数据 */}
-      <div className="mb-2 text-xs md:text-sm text-subtle">本周</div>
+      {/* 周期数据 */}
+      <div className="mb-2 text-xs md:text-sm text-subtle">{meta.current}</div>
       <div className="grid grid-cols-3 gap-2 md:gap-4 mb-4">
         <DataCard label="习惯打卡次数" value={summary.checkInsCount} hint={`${summary.habitsCount} 个习惯`} />
         <DataCard
@@ -81,16 +109,16 @@ export default function ReviewPage() {
           hint={`${summary.tasksDoneCount} / ${summary.tasksCount}`}
         />
         <DataCard
-          label="本周打卡习惯数"
+          label={`${meta.current}打卡习惯数`}
           value={summary.weeklyCheckedHabitsCount}
           hint={`共 ${summary.habitsCount} 个`}
         />
         <DataCard
-          label="本周完成任务数"
+          label={`${meta.current}完成任务数`}
           value={summary.weeklyTasksDoneCount}
           hint={`共 ${summary.tasksCount} 个`}
         />
-        <DataCard label="本周打卡次数" value={summary.checkInsCount} hint="累计 7 天" />
+        <DataCard label={`${meta.current}打卡次数`} value={summary.checkInsCount} hint="按周期累计" />
       </div>
 
       {/* 累计数据 */}
@@ -113,11 +141,31 @@ export default function ReviewPage() {
         />
       </div>
 
+      {/* OKR 完成情况 */}
+      <div className="mb-2 text-xs md:text-sm text-subtle">OKR 完成情况</div>
+      <div className="grid grid-cols-3 gap-2 md:gap-4 mb-6">
+        <DataCard
+          label="OKR 平均完成率"
+          value={`${summary.okrCompletionRate}%`}
+          hint={`共 ${summary.okrCount} 个 OKR`}
+        />
+        <DataCard
+          label="已完成 OKR"
+          value={summary.completedObjectivesCount}
+          hint={`共 ${summary.okrCount} 个`}
+        />
+        <DataCard
+          label="已完成关键结果"
+          value={summary.completedKrCount}
+          hint={`共 ${summary.krCount} 个 KR`}
+        />
+      </div>
+
       {/* KPT 模板 */}
       <div className="card">
-        <h2 className="font-semibold mb-4 text-default">✍️ 本周 KPT 复盘</h2>
+        <h2 className="font-semibold mb-4 text-default">✍️ {meta.current} KPT 复盘</h2>
         <KptField
-          label="Keep · 本周做得好的事"
+          label={`Keep · ${meta.current}做得好的事`}
           placeholder="有哪些值得保持的做法、行为、心态？"
           value={keep}
           onChange={setKeep}
@@ -129,8 +177,8 @@ export default function ReviewPage() {
           onChange={setProblem}
         />
         <KptField
-          label="Try · 下周的小改变"
-          placeholder="下周最想尝试的一个 If-Then 策略是？"
+          label={`Try · ${meta.next}的小改变`}
+          placeholder={`${meta.next}最想尝试的一个 If-Then 策略是？`}
           value={tryNext}
           onChange={setTryNext}
         />
