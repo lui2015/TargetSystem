@@ -21,6 +21,27 @@ type LongTermPlan = { groups: PlanGroup[] };
 
 const EMPTY_PLAN: LongTermPlan = { groups: [] };
 
+type ObjectiveSectionKey = 'longTerm' | 'yearly' | 'monthly' | 'others';
+type SectionExpandedState = Partial<Record<ObjectiveSectionKey, boolean>>;
+const SECTION_STATE_STORAGE_KEY = 'objectives.sectionExpanded';
+const OBJECTIVE_SECTION_KEYS: ObjectiveSectionKey[] = ['longTerm', 'yearly', 'monthly', 'others'];
+
+function readSectionExpanded(): SectionExpandedState {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(SECTION_STATE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as SectionExpandedState;
+    if (!parsed || typeof parsed !== 'object') return {};
+    return OBJECTIVE_SECTION_KEYS.reduce<SectionExpandedState>((acc, key) => {
+      if (typeof parsed[key] === 'boolean') acc[key] = parsed[key];
+      return acc;
+    }, {});
+  } catch {
+    return {};
+  }
+}
+
 export default function Objectives() {
   const [list, setList] = useState<Objective[]>([]);
   const [plan, setPlan] = useState<LongTermPlan | null>(null);
@@ -32,6 +53,23 @@ export default function Objectives() {
   const [krDraft, setKrDraft] = useState({ title: '', progress: 0 });
   const [krSaving, setKrSaving] = useState(false);
   const [krErr, setKrErr] = useState('');
+  const [sectionExpanded, setSectionExpanded] = useState<SectionExpandedState>(readSectionExpanded);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SECTION_STATE_STORAGE_KEY, JSON.stringify(sectionExpanded));
+    } catch {
+      /* ignore */
+    }
+  }, [sectionExpanded]);
+
+  function isSectionExpanded(key: ObjectiveSectionKey) {
+    return sectionExpanded[key] !== false;
+  }
+
+  function toggleSection(key: ObjectiveSectionKey) {
+    setSectionExpanded(prev => ({ ...prev, [key]: prev[key] === false }));
+  }
 
   async function load() {
     const res = await api.get<Objective[]>('/objectives');
@@ -170,6 +208,7 @@ export default function Objectives() {
   function startPlanEdit() {
     setDraftPlan(clonePlan(plan ?? EMPTY_PLAN));
     setPlanErr('');
+    setSectionExpanded(prev => ({ ...prev, longTerm: true }));
     setPlanEditing(true);
   }
 
@@ -260,6 +299,10 @@ export default function Objectives() {
             年度定方向 · 月度抓落地，OKR 上下对齐。
           </div>
         </div>
+        <CollapseButton
+          expanded={isSectionExpanded('longTerm')}
+          onClick={() => toggleSection('longTerm')}
+        />
       </div>
 
       <section className="card mb-8">
@@ -274,7 +317,7 @@ export default function Objectives() {
 
         {!planEditing ? (
           plan ? (
-            <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className={`mt-5 grid grid-cols-1 md:grid-cols-3 gap-4 ${isSectionExpanded('longTerm') ? '' : 'hidden'}`}>
               {plan.groups.map(g => (
                 <div key={g.id} className="rounded-[var(--radius)] border border-border bg-surface-2/40 p-4">
                   <div className="font-semibold text-accent mb-3">{g.title}</div>
@@ -304,10 +347,10 @@ export default function Objectives() {
               )}
             </div>
           ) : (
-            <div className="mt-5 text-sm text-subtle py-6 text-center">加载中…</div>
+            <div className={`mt-5 text-sm text-subtle py-6 text-center ${isSectionExpanded('longTerm') ? '' : 'hidden'}`}>加载中…</div>
           )
         ) : (
-          <div className="mt-5 space-y-4">
+          <div className={`mt-5 space-y-4 ${isSectionExpanded('longTerm') ? '' : 'hidden'}`}>
             {draftPlan.groups.map((g, gi) => (
               <div key={g.id} className="p-4 rounded-[var(--radius)] border border-border bg-surface-2/40">
                 <div className="flex items-center gap-2 mb-3">
@@ -394,6 +437,8 @@ export default function Objectives() {
             title="🗓️ 年度 OKR"
             desc="一年里要冲击的最高级目标，是月度 OKR 的方向锚点。"
             count={yearly.length}
+            expanded={isSectionExpanded('yearly')}
+            onToggle={() => toggleSection('yearly')}
           >
             {yearly.length === 0 ? (
               <EmptyHint text="还没有年度 OKR。先定一个全年方向？" />
@@ -411,6 +456,8 @@ export default function Objectives() {
             title="📅 月度 TODO"
             desc="关键结果直接作为本月 TODO 展示。"
             count={monthly.length}
+            expanded={isSectionExpanded('monthly')}
+            onToggle={() => toggleSection('monthly')}
           >
             {monthly.length === 0 ? (
               <EmptyHint text="还没有月度 TODO。给本月添加一个关键结果吧。" />
@@ -425,7 +472,13 @@ export default function Objectives() {
 
           {/* 历史遗留：季度等其它周期的目标 */}
           {others.length > 0 && (
-            <Section title="📦 其它周期" desc="历史目标（如季度 OKR），保留兼容。" count={others.length}>
+            <Section
+              title="📦 其它周期"
+              desc="历史目标（如季度 OKR），保留兼容。"
+              count={others.length}
+              expanded={isSectionExpanded('others')}
+              onToggle={() => toggleSection('others')}
+            >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {others.map(o => (
                   <ObjectiveCard key={o.id} obj={o} />
@@ -499,23 +552,44 @@ function Section({
   desc,
   count,
   children,
+  expanded = true,
+  onToggle,
 }: {
   title: string;
   desc: string;
   count: number;
   children: React.ReactNode;
+  expanded?: boolean;
+  onToggle?: () => void;
 }) {
   return (
     <section>
-      <div className="mb-4">
-        <div className="flex items-baseline gap-2 flex-wrap">
-          <h2 className="text-lg md:text-xl font-semibold text-default">{title}</h2>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-surface-2 text-muted">{count}</span>
+      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <h2 className="text-lg md:text-xl font-semibold text-default">{title}</h2>
+            <span className="text-xs px-2 py-0.5 rounded-full bg-surface-2 text-muted">{count}</span>
+          </div>
+          <div className="text-xs text-subtle mt-1 md:mt-0 md:inline md:ml-2">{desc}</div>
         </div>
-        <div className="text-xs text-subtle mt-1 md:mt-0 md:inline md:ml-2">{desc}</div>
+        {onToggle && <CollapseButton expanded={expanded} onClick={onToggle} />}
       </div>
-      {children}
+      {expanded && children}
     </section>
+  );
+}
+
+function CollapseButton({ expanded, onClick }: { expanded: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={expanded}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-border bg-surface-2/60 px-2.5 py-1 text-xs text-muted transition hover:border-accent/60 hover:text-accent"
+    >
+      <span>{expanded ? '收起' : '展开'}</span>
+      <span aria-hidden="true" className="text-accent">{expanded ? '▴' : '▾'}</span>
+    </button>
   );
 }
 
