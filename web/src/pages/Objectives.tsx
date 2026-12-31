@@ -42,6 +42,25 @@ function readSectionExpanded(): SectionExpandedState {
   }
 }
 
+type ObjectiveFilterState = { year?: string; month?: string };
+const FILTER_STATE_STORAGE_KEY = 'objectives.filters';
+
+function readFilterState(): ObjectiveFilterState {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(FILTER_STATE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as ObjectiveFilterState;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const out: ObjectiveFilterState = {};
+    if (typeof parsed.year === 'string') out.year = parsed.year;
+    if (typeof parsed.month === 'string') out.month = parsed.month;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 export default function Objectives() {
   const [list, setList] = useState<Objective[]>([]);
   const [plan, setPlan] = useState<LongTermPlan | null>(null);
@@ -54,8 +73,7 @@ export default function Objectives() {
   const [krSaving, setKrSaving] = useState(false);
   const [krErr, setKrErr] = useState('');
   const [sectionExpanded, setSectionExpanded] = useState<SectionExpandedState>(readSectionExpanded);
-  const [yearFilter, setYearFilter] = useState<string | null>(null);
-  const [monthFilter, setMonthFilter] = useState<string | null>(null);
+  const [filterState, setFilterState] = useState<ObjectiveFilterState>(readFilterState);
 
   useEffect(() => {
     try {
@@ -64,6 +82,14 @@ export default function Objectives() {
       /* ignore */
     }
   }, [sectionExpanded]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(FILTER_STATE_STORAGE_KEY, JSON.stringify(filterState));
+    } catch {
+      /* ignore */
+    }
+  }, [filterState]);
 
   function isSectionExpanded(key: ObjectiveSectionKey) {
     return sectionExpanded[key] !== false;
@@ -179,10 +205,16 @@ export default function Objectives() {
   const now = new Date();
   const currentYear = String(now.getFullYear());
   const currentMonth = `${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const fallbackYear = yearOptions.includes(currentYear) ? currentYear : yearOptions[0] ?? 'all';
+  const fallbackMonth = monthOptions.includes(currentMonth) ? currentMonth : monthOptions[0] ?? 'all';
   const selectedYear =
-    yearFilter ?? (yearOptions.includes(currentYear) ? currentYear : yearOptions[0] ?? 'all');
+    filterState.year === 'all' || (filterState.year && yearOptions.includes(filterState.year))
+      ? filterState.year!
+      : fallbackYear;
   const selectedMonth =
-    monthFilter ?? (monthOptions.includes(currentMonth) ? currentMonth : monthOptions[0] ?? 'all');
+    filterState.month === 'all' || (filterState.month && monthOptions.includes(filterState.month))
+      ? filterState.month!
+      : fallbackMonth;
 
   const yearly = useMemo(
     () => yearlyAll.filter(o => selectedYear === 'all' || o.startDate.slice(0, 4) === selectedYear),
@@ -480,7 +512,7 @@ export default function Objectives() {
                 aria-label="按年份筛选年度 OKR"
                 className="input py-1 px-2 text-xs" style={{ width: 'auto' }}
                 value={selectedYear}
-                onChange={e => setYearFilter(e.target.value)}
+                onChange={e => setFilterState(prev => ({ ...prev, year: e.target.value }))}
               >
                 <option value="all">全部年份</option>
                 {yearOptions.map(y => (
@@ -512,7 +544,7 @@ export default function Objectives() {
                 aria-label="按月份筛选月度 TODO"
                 className="input py-1 px-2 text-xs" style={{ width: 'auto' }}
                 value={selectedMonth}
-                onChange={e => setMonthFilter(e.target.value)}
+                onChange={e => setFilterState(prev => ({ ...prev, month: e.target.value }))}
               >
                 <option value="all">全部月份</option>
                 {monthOptions.map(m => {
