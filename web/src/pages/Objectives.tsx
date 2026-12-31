@@ -54,6 +54,8 @@ export default function Objectives() {
   const [krSaving, setKrSaving] = useState(false);
   const [krErr, setKrErr] = useState('');
   const [sectionExpanded, setSectionExpanded] = useState<SectionExpandedState>(readSectionExpanded);
+  const [yearFilter, setYearFilter] = useState<string | null>(null);
+  const [monthFilter, setMonthFilter] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -146,8 +148,8 @@ export default function Objectives() {
     }
   }
 
-  // 拆分年度 / 月度
-  const yearly = useMemo(
+  // 拆分年度 / 月度（全量用于生成筛选选项与承接统计）
+  const yearlyAll = useMemo(
     () =>
       list
         .filter(o => o.cycle === 'year')
@@ -159,15 +161,49 @@ export default function Objectives() {
         }),
     [list]
   );
-  const monthly = useMemo(() => list.filter(o => o.cycle === 'month'), [list]);
+  const monthlyAll = useMemo(() => list.filter(o => o.cycle === 'month'), [list]);
   // 其它历史 cycle（如 quarter）兼容展示
   const others = useMemo(
     () => list.filter(o => o.cycle !== 'year' && o.cycle !== 'month'),
     [list]
   );
 
+  const yearOptions = useMemo(
+    () => [...new Set(yearlyAll.map(o => o.startDate.slice(0, 4)))].sort((a, b) => b.localeCompare(a)),
+    [yearlyAll]
+  );
+  const monthOptions = useMemo(
+    () => [...new Set(monthlyAll.map(o => o.startDate.slice(0, 7)))].sort((a, b) => b.localeCompare(a)),
+    [monthlyAll]
+  );
+  const now = new Date();
+  const currentYear = String(now.getFullYear());
+  const currentMonth = `${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const selectedYear =
+    yearFilter ?? (yearOptions.includes(currentYear) ? currentYear : yearOptions[0] ?? 'all');
+  const selectedMonth =
+    monthFilter ?? (monthOptions.includes(currentMonth) ? currentMonth : monthOptions[0] ?? 'all');
+
+  const yearly = useMemo(
+    () => yearlyAll.filter(o => selectedYear === 'all' || o.startDate.slice(0, 4) === selectedYear),
+    [yearlyAll, selectedYear]
+  );
+  const monthly = useMemo(
+    () => monthlyAll.filter(o => selectedMonth === 'all' || o.startDate.slice(0, 7) === selectedMonth),
+    [monthlyAll, selectedMonth]
+  );
+
   // 月度按承接的年度 OKR 分组（无承接 -> __none__）
   const monthlyGrouped = useMemo(() => {
+    const map = new Map<string, Objective[]>();
+    monthlyAll.forEach(o => {
+      const key = o.parentObjectiveId || '__none__';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(o);
+    });
+    return map;
+  }, [monthlyAll]);
+  const filteredMonthlyGrouped = useMemo(() => {
     const map = new Map<string, Objective[]>();
     monthly.forEach(o => {
       const key = o.parentObjectiveId || '__none__';
@@ -180,17 +216,17 @@ export default function Objectives() {
   // 并排展示前按年度父级顺序展开，独立目标排在最后
   const orderedMonthly = useMemo(() => {
     const ordered: Objective[] = [];
-    yearly.forEach(parent => {
-      ordered.push(...(monthlyGrouped.get(parent.id) || []));
+    yearlyAll.forEach(parent => {
+      ordered.push(...(filteredMonthlyGrouped.get(parent.id) || []));
     });
-    ordered.push(...(monthlyGrouped.get('__none__') || []));
-    monthlyGrouped.forEach((group, key) => {
-      if (key !== '__none__' && !yearly.some(parent => parent.id === key)) {
+    ordered.push(...(filteredMonthlyGrouped.get('__none__') || []));
+    filteredMonthlyGrouped.forEach((group, key) => {
+      if (key !== '__none__' && !yearlyAll.some(parent => parent.id === key)) {
         ordered.push(...group);
       }
     });
     return ordered;
-  }, [yearly, monthlyGrouped]);
+  }, [yearlyAll, filteredMonthlyGrouped]);
 
   function newId(prefix: string) {
     return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -439,6 +475,19 @@ export default function Objectives() {
             count={yearly.length}
             expanded={isSectionExpanded('yearly')}
             onToggle={() => toggleSection('yearly')}
+            filter={
+              <select
+                aria-label="按年份筛选年度 OKR"
+                className="input py-1 px-2 text-xs" style={{ width: 'auto' }}
+                value={selectedYear}
+                onChange={e => setYearFilter(e.target.value)}
+              >
+                <option value="all">全部年份</option>
+                {yearOptions.map(y => (
+                  <option key={y} value={y}>{y} 年</option>
+                ))}
+              </select>
+            }
           >
             {yearly.length === 0 ? (
               <EmptyHint text="还没有年度 OKR。先定一个全年方向？" />
@@ -458,6 +507,20 @@ export default function Objectives() {
             count={monthly.length}
             expanded={isSectionExpanded('monthly')}
             onToggle={() => toggleSection('monthly')}
+            filter={
+              <select
+                aria-label="按月份筛选月度 TODO"
+                className="input py-1 px-2 text-xs" style={{ width: 'auto' }}
+                value={selectedMonth}
+                onChange={e => setMonthFilter(e.target.value)}
+              >
+                <option value="all">全部月份</option>
+                {monthOptions.map(m => {
+                  const [y, mo] = m.split('-');
+                  return <option key={m} value={m}>{y}年{Number(mo)}月</option>;
+                })}
+              </select>
+            }
           >
             {monthly.length === 0 ? (
               <EmptyHint text="还没有月度 TODO。给本月添加一个关键结果吧。" />
@@ -551,6 +614,7 @@ function Section({
   title,
   desc,
   count,
+  filter,
   children,
   expanded = true,
   onToggle,
@@ -558,6 +622,7 @@ function Section({
   title: string;
   desc: string;
   count: number;
+  filter?: React.ReactNode;
   children: React.ReactNode;
   expanded?: boolean;
   onToggle?: () => void;
@@ -566,9 +631,10 @@ function Section({
     <section>
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
-          <div className="flex items-baseline gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-lg md:text-xl font-semibold text-default">{title}</h2>
             <span className="text-xs px-2 py-0.5 rounded-full bg-surface-2 text-muted">{count}</span>
+            {filter}
           </div>
           <div className="text-xs text-subtle mt-1 md:mt-0 md:inline md:ml-2">{desc}</div>
         </div>
